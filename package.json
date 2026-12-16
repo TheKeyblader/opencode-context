@@ -1,7 +1,6 @@
 {
   "name": "@enx2/opencode-context-insights",
-  "version": "0.0.0",
-  "private": true,
+  "version": "0.1.0",
   "description": "OpenCode Desktop plugin that shows what fills a session's context window, how it got there, and what it cost.",
   "keywords": [
     "opencode",

@@ -115,7 +115,7 @@ opencode-context/
 - [x] CI running `bun run check` on every pull request, required on `main` (#29).
 - [x] Remove the phase 0 probe (#30).
 - [x] README describing the views, privacy, install and development.
-- [ ] Compatibility verified on the installed package (`npm pack`), not only on the locally linked copy.
+- [x] Compatibility verified on the installed package (`npm pack`), not only on the locally linked copy (#32).
 - [ ] npm publication from a release pipeline triggered by a version tag, only on explicit decision.
 
 ## Risks
