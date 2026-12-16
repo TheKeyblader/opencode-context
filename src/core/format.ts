@@ -30,6 +30,17 @@ export function formatPercent(ratio: number): string {
   return `${Math.round(ratio * 1000 + Math.sign(ratio) * 1e-9) / 10}%`
 }
 
+/** Local time of day as `HH:mm`, built by hand so it does not depend on the locale. */
+export function formatClock(time: number): string {
+  const date = new Date(time)
+  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
+}
+
+/** Milliseconds as seconds with one decimal (`3200` → `3.2`). Locale independent. */
+export function formatSeconds(ms: number): string {
+  return (Math.round(ms / 100) / 10).toFixed(1)
+}
+
 /** Like {@link formatPercent}, but a whole number from 10% up (`21.3%` → `21%`), for small spaces. */
 export function formatPercentShort(ratio: number): string {
   return Math.abs(ratio) >= 0.1 && Number.isFinite(ratio) ? `${Math.round(ratio * 100)}%` : formatPercent(ratio)

@@ -1,7 +1,7 @@
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js"
 import type { SessionMessageInfo } from "@opencode/client"
 import type { Context } from "@opencode/plugin/gui"
-import { formatTokens } from "../../core/format"
+import { formatClock as clock, formatTokens } from "../../core/format"
 import { byTurn, timeline, type TimelinePoint } from "../../core/timeline"
 import { SUBTLE, TIMELINE_COLORS } from "../charts/palette"
 import { Card } from "./Card"
@@ -45,11 +45,6 @@ function Segmented<T extends string>(props: {
       </For>
     </span>
   )
-}
-
-const clock = (time: number) => {
-  const date = new Date(time)
-  return `${String(date.getHours()).padStart(2, "0")}:${String(date.getMinutes()).padStart(2, "0")}`
 }
 
 /**

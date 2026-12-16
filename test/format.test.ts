@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest"
-import { formatPercent, formatPercentShort, formatTokens, formatUSD } from "../src/core/format"
+import {
+  formatClock,
+  formatSeconds,
+  formatPercent,
+  formatPercentShort,
+  formatTokens,
+  formatUSD,
+} from "../src/core/format"
 
 describe("formatTokens", () => {
   it.each([
@@ -48,6 +55,19 @@ describe("formatPercent", () => {
     [Number.NaN, "–"],
   ])("%d → %s", (ratio, expected) => {
     expect(formatPercent(ratio)).toBe(expected)
+  })
+})
+
+describe("formatClock and formatSeconds", () => {
+  it("pads local hours and minutes", () => {
+    expect(formatClock(new Date(2024, 0, 2, 4, 5).getTime())).toBe("04:05")
+    expect(formatClock(new Date(2024, 0, 2, 14, 32).getTime())).toBe("14:32")
+  })
+
+  it("shows seconds with one decimal", () => {
+    expect(formatSeconds(3200)).toBe("3.2")
+    expect(formatSeconds(0)).toBe("0.0")
+    expect(formatSeconds(1950)).toBe("2.0")
   })
 })
 
