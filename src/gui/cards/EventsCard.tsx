@@ -87,7 +87,17 @@ export function EventsCard(props: {
               <div style={{ flex: 1, "min-width": 0 }}>
                 <div style={{ display: "flex", gap: "6px" }}>
                   <span style={{ "font-weight": "600" }}>{t(`events.kind.${event.kind}`)}</span>
-                  <span style={{ flex: 1, opacity: 0.8, overflow: "hidden", "text-overflow": "ellipsis" }}>
+                  <span
+                    title={details(event)}
+                    style={{
+                      flex: 1,
+                      "min-width": 0,
+                      opacity: 0.8,
+                      overflow: "hidden",
+                      "text-overflow": "ellipsis",
+                      "white-space": "nowrap",
+                    }}
+                  >
                     {details(event)}
                   </span>
                 </div>
