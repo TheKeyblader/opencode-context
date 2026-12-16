@@ -1,4 +1,4 @@
-import { For, Show, type JSX } from "solid-js"
+import { createMemo, For, Show, type JSX } from "solid-js"
 import type { SessionContextUsageInfo } from "@opencode/client"
 import type { Context } from "@opencode/plugin/gui"
 import { groupTotals, GROUPS, segments } from "../../core/categories"
@@ -37,7 +37,8 @@ export function CurrentContextCard(props: {
 }): JSX.Element {
   const t = (key: string) => props.ctx.t(key)
   const ui = props.ctx.ui
-  const all = () => segments(props.usage?.buckets ?? [])
+  const all = createMemo(() => segments(props.usage?.buckets ?? []))
+  const groups = createMemo(() => groupTotals(all()))
   const total = () => all().reduce((sum, segment) => sum + segment.tokens, 0)
 
   return (
@@ -98,7 +99,7 @@ export function CurrentContextCard(props: {
             </div>
             <For each={GROUPS}>
               {(group) => (
-                <Show when={groupTotals(all()).find((entry) => entry.group === group)}>
+                <Show when={groups().find((entry) => entry.group === group)}>
                   {(entry) => (
                     <div style={{ display: "flex", "flex-direction": "column", gap: "6px", "margin-top": "6px" }}>
                       <div

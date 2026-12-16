@@ -1,4 +1,4 @@
-import { For, Show, type JSX } from "solid-js"
+import { Index, Show, type JSX } from "solid-js"
 import { barLayout } from "../../core/bar"
 import { SUBTLE } from "./palette"
 
@@ -38,14 +38,15 @@ export function Bar(props: {
           background: SUBTLE,
         }}
       >
-        <For each={layout().rects}>
+        {/* Index keeps one element per position: layout() rebuilds its array on every update. */}
+        <Index each={layout().rects}>
           {(rect, i) => (
-            <Show when={rect.w > 0}>
+            <Show when={rect().w > 0}>
               <div
-                title={props.items[i()]?.title}
+                title={props.items[i]?.title}
                 style={{
-                  width: `${rect.w}%`,
-                  background: props.items[i()]?.color,
+                  width: `${rect().w}%`,
+                  background: props.items[i]?.color,
                   // A mid-grey inset line separates neighbours on light and dark themes alike.
                   "box-shadow": "inset -1px 0 0 rgba(128, 128, 128, 0.5)",
                   "flex-shrink": 0,
@@ -53,7 +54,7 @@ export function Bar(props: {
               />
             </Show>
           )}
-        </For>
+        </Index>
       </div>
       <Show when={layout().marker}>
         {(position) => (
