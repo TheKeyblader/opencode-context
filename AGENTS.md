@@ -64,7 +64,8 @@ The plugin sees every prompt, file and tool output of every session on the machi
   fixed labels and configuration identifiers (model, agent and skill ids), never titles, paths or content. The File
   activity view also shows file paths to the user (never stored or logged); it never shows file content, search
   patterns, patches or edit strings. The Commands view shows only program names, never command lines, arguments or
-  output.
+  output. The Fleet view shows sub-agent session titles (the task descriptions), agent and model ids, statuses and
+  numbers, never a sub-agent's prompt or messages; session ids appear only on hover and to open the session.
 - Diagnostic probes record **shapes** (keys, types, string lengths), never values, are off by default, and write under
   `.probe/` (git-ignored) or the plugin's own storage. Never commit probe output.
 - No network calls other than to the local OpenCode server.
