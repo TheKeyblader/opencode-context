@@ -16,25 +16,31 @@ export function FleetCard(props: { readonly ctx: Context; readonly session: () =
   const t = (key: string, params?: Record<string, string | number>) => props.ctx.t(key, params)
   const data = () => props.session().server.data.session
 
-  // The family is only known once the children are synced; reading it before would show an empty fleet.
-  const sync = createLatest(
-    () => props.session().key,
-    async () => {
+  // The family is only known once the children are synced; reading it before would show an empty fleet. As in
+  // `usage.ts`, the memo keeps one target per session so the fetch gets the session it was started for.
+  const syncTarget = createMemo(
+    () => {
       const session = props.session()
-      await session.server.data.session.sync(session.id, { children: true })
-      return true
+      return { key: session.key, id: session.id, data: session.server.data }
     },
+    undefined,
+    { equals: (a, b) => a.key === b.key },
   )
+  const sync = createLatest(syncTarget, async (target) => {
+    await target.data.session.sync(target.id, { children: true })
+    return true
+  })
   const ready = () => sync.latest === true || sync.error !== undefined
 
   const fleet = createMemo(() => {
     const d = data()
     const root = props.session().id
+    // `family` is the whole family of the root, whichever session it is asked about; `fleetTree` keeps the descendants.
     const inputs = d
       .family(root)
       .filter((id) => id !== root)
       .flatMap((id): FleetInput[] => {
-        // Typed as always present, but a descendant can be listed before its info arrives: skip it until then.
+        // Typed as always present, but `store.session.info` fills as sessions load: skip a session until it is in.
         const info = d.get(id) as ReturnType<typeof d.get> | undefined
         if (!info) return []
         return [
@@ -45,19 +51,22 @@ export function FleetCard(props: { readonly ctx: Context; readonly session: () =
             agent: info.agent ?? "",
             model: info.model?.id ?? "",
             status: d.status(id),
-            cost: d.cost(id),
+            // Own cost: `d.cost` is the sum over the family for a root, but only the session's own for a child.
+            cost: info.cost,
             created: info.time.created,
             updated: info.time.updated,
             lastPrompt: lastPrompt(d.message.list(id)),
           },
         ]
       })
-    return fleetTree(root, inputs)
+    const rootInfo = d.get(root) as ReturnType<typeof d.get> | undefined
+    return fleetTree(root, inputs, rootInfo?.cost ?? 0)
   })
 
   // Messages of one child at a time, on request: the last page holds the last step, which is all that is needed.
-  const [loading, setLoading] = createSignal<ReadonlyMap<string, "loading" | "failed">>(new Map())
-  const mark = (id: string, state: "loading" | "failed" | undefined) => {
+  // "empty": the messages loaded and hold no real step, so loading again would not help.
+  const [loading, setLoading] = createSignal<ReadonlyMap<string, "loading" | "failed" | "empty">>(new Map())
+  const mark = (id: string, state: "loading" | "failed" | "empty" | undefined) => {
     const next = new Map(loading())
     if (state) next.set(id, state)
     else next.delete(id)
@@ -67,7 +76,7 @@ export function FleetCard(props: { readonly ctx: Context; readonly session: () =
     mark(id, "loading")
     try {
       await data().message.sync(id)
-      mark(id, undefined)
+      mark(id, lastPrompt(data().message.list(id)) === undefined ? "empty" : undefined)
     } catch (error) {
       console.error("context-insights: could not load a sub-agent's messages", error)
       mark(id, "failed")
@@ -90,7 +99,7 @@ export function FleetCard(props: { readonly ctx: Context; readonly session: () =
             {[
               props.ctx.plural("fleet.children", fleet().totals.children),
               t("fleet.running", { count: fleet().totals.running }),
-              t("fleet.total", { cost: formatUSD(data().cost(props.session().id)) }),
+              t("fleet.total", { cost: formatUSD(fleet().totals.withRoot) }),
             ].join(" · ")}
           </div>
           <For each={fleet().nodes}>
@@ -144,35 +153,47 @@ export function FleetCard(props: { readonly ctx: Context; readonly session: () =
                   </span>
                 </button>
                 <Show
-                  when={node.lastPrompt !== undefined}
+                  when={node.lastPrompt}
                   fallback={
-                    <button
-                      type="button"
-                      disabled={loading().get(node.id) === "loading"}
-                      onClick={() => void load(node.id)}
-                      title={t("fleet.loadHint")}
-                      style={{
-                        ...muted,
-                        opacity: 0.9,
-                        border: "none",
-                        background: "transparent",
-                        color: loading().get(node.id) === "failed" ? ERROR_COLOR : "inherit",
-                        font: "inherit",
-                        "font-size": "11px",
-                        cursor: "pointer",
-                        "text-decoration": "underline",
-                      }}
+                    <Show
+                      when={loading().get(node.id) !== "empty"}
+                      fallback={<span style={muted}>{t("fleet.noSteps")}</span>}
                     >
-                      {loading().get(node.id) === "failed" ? t("fleet.loadFailed") : t("fleet.load")}
-                    </button>
+                      <button
+                        type="button"
+                        disabled={loading().get(node.id) === "loading"}
+                        onClick={() => void load(node.id)}
+                        title={t("fleet.loadHint")}
+                        style={{
+                          ...muted,
+                          opacity: 0.9,
+                          border: "none",
+                          background: "transparent",
+                          color: loading().get(node.id) === "failed" ? ERROR_COLOR : "inherit",
+                          font: "inherit",
+                          "font-size": "11px",
+                          cursor: "pointer",
+                          "text-decoration": "underline",
+                        }}
+                      >
+                        {loading().get(node.id) === "failed" ? t("fleet.loadFailed") : t("fleet.load")}
+                      </button>
+                    </Show>
                   }
                 >
-                  <span style={muted} title={t("fleet.lastContext")}>
-                    {formatTokens(node.lastPrompt!)}
-                  </span>
+                  {(prompt) => (
+                    <span style={muted} title={t("fleet.lastContext")}>
+                      {formatTokens(prompt())}
+                    </span>
+                  )}
                 </Show>
                 <span style={muted}>{formatUSD(node.cost)}</span>
-                <span style={muted}>{t("fleet.seconds", { seconds: formatSeconds(node.updated - node.created) })}</span>
+                <span style={muted}>
+                  {/* A running session's `updated` is not its end: a frozen difference would mislead. */}
+                  {node.status === "running"
+                    ? "…"
+                    : t("fleet.seconds", { seconds: formatSeconds(node.updated - node.created) })}
+                </span>
               </div>
             )}
           </For>

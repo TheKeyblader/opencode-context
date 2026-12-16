@@ -11,10 +11,7 @@ export interface FleetInput {
   /** Model id (without the provider); empty when unknown. */
   model: string
   status: "idle" | "running"
-  /**
-   * Cost of the session including its own sub-agents, as the GUI's `data.session.cost` gives it. Totals therefore add
-   * up the first level only.
-   */
+  /** Cost of this session alone, not of its own sub-agents (the GUI's `data.session.cost` is that only for a root). */
   cost: number
   /** Epoch milliseconds. */
   created: number
@@ -29,60 +26,65 @@ export interface FleetNode extends FleetInput {
   depth: number
 }
 
-/** The sub-agents of one session, in tree order. */
+/** The descendants of one session, in tree order. */
 export interface Fleet {
   nodes: FleetNode[]
   totals: {
-    /** Sessions in the tree. */
+    /** Descendants of the session, at every depth. */
     children: number
     /** Of those, the ones running now. */
     running: number
-    /** Cost of the first level, which already includes the levels below it. */
+    /** Sum of the own cost of every descendant. */
     cost: number
+    /** The session's own cost plus `cost`: what the session and everything below it spent. */
+    withRoot: number
   }
 }
 
 const byCreated = (a: FleetInput, b: FleetInput) => a.created - b.created || a.id.localeCompare(b.id)
 
 /**
- * Arranges sub-agent sessions under `rootID`: depth-first, siblings by creation time. A session whose parent is not in
- * the list hangs under the root, and so does one caught in a parent cycle, so every session appears exactly once. The
- * root itself is ignored if it is in the list.
+ * Arranges the descendants of `rootID`: depth-first, siblings by creation time.
+ *
+ * Only sessions whose `parentID` chain leads to `rootID` are listed. A chain that meets an id missing from `sessions`,
+ * or loops, is dropped rather than guessed at, so mounting on a child never lists its parent or siblings. `rootCost` is
+ * the root's own cost; the root itself, if in `sessions`, is ignored.
  */
-export function fleetTree(rootID: string, sessions: ReadonlyArray<FleetInput>): Fleet {
-  const list = sessions.filter((session) => session.id !== rootID)
-  const ids = new Set(list.map((session) => session.id))
+export function fleetTree(rootID: string, sessions: ReadonlyArray<FleetInput>, rootCost: number): Fleet {
+  const byID = new Map(sessions.filter((session) => session.id !== rootID).map((session) => [session.id, session]))
+  const reachesRoot = (session: FleetInput) => {
+    const path = new Set<string>()
+    let current: FleetInput | undefined = session
+    while (current && !path.has(current.id)) {
+      if (current.parentID === rootID) return true
+      path.add(current.id)
+      current = current.parentID === undefined ? undefined : byID.get(current.parentID)
+    }
+    return false
+  }
   const children = new Map<string, FleetInput[]>()
-  for (const session of list) {
-    const parent = session.parentID !== undefined && ids.has(session.parentID) ? session.parentID : rootID
-    children.set(parent, [...(children.get(parent) ?? []), session])
+  for (const session of byID.values()) {
+    if (!reachesRoot(session)) continue
+    children.set(session.parentID!, [...(children.get(session.parentID!) ?? []), session])
   }
 
   const nodes: FleetNode[] = []
-  const seen = new Set<string>()
   const visit = (parent: string, depth: number) => {
     for (const session of (children.get(parent) ?? []).sort(byCreated)) {
-      if (seen.has(session.id)) continue
-      seen.add(session.id)
       nodes.push({ ...session, depth })
       visit(session.id, depth + 1)
     }
   }
   visit(rootID, 1)
-  // Sessions in a cycle are not reachable from the root: place them at the first level, oldest first.
-  for (const session of list.filter((s) => !seen.has(s.id)).sort(byCreated)) {
-    if (seen.has(session.id)) continue
-    seen.add(session.id)
-    nodes.push({ ...session, depth: 1 })
-    visit(session.id, 2)
-  }
 
+  const cost = nodes.reduce((sum, node) => sum + node.cost, 0)
   return {
     nodes,
     totals: {
       children: nodes.length,
       running: nodes.filter((node) => node.status === "running").length,
-      cost: nodes.filter((node) => node.depth === 1).reduce((sum, node) => sum + node.cost, 0),
+      cost,
+      withRoot: rootCost + cost,
     },
   }
 }

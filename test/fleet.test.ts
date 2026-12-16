@@ -16,17 +16,24 @@ const session = (id: string, fields: Partial<FleetInput> = {}): FleetInput => ({
 
 describe("fleetTree", () => {
   it("is empty for an empty family", () => {
-    expect(fleetTree("root", [])).toEqual({ nodes: [], totals: { children: 0, running: 0, cost: 0 } })
+    expect(fleetTree("root", [], 2)).toEqual({
+      nodes: [],
+      totals: { children: 0, running: 0, cost: 0, withRoot: 2 },
+    })
   })
 
   it("orders depth-first, siblings by creation time, with depths", () => {
-    const { nodes } = fleetTree("root", [
-      session("c2", { parentID: "root", created: 20 }),
-      session("g1", { parentID: "c1", created: 15 }),
-      session("c1", { parentID: "root", created: 10 }),
-      session("g2", { parentID: "c1", created: 12 }),
-      session("gg", { parentID: "g2", created: 30 }),
-    ])
+    const { nodes } = fleetTree(
+      "root",
+      [
+        session("c2", { parentID: "root", created: 20 }),
+        session("g1", { parentID: "c1", created: 15 }),
+        session("c1", { parentID: "root", created: 10 }),
+        session("g2", { parentID: "c1", created: 12 }),
+        session("gg", { parentID: "g2", created: 30 }),
+      ],
+      0,
+    )
     expect(nodes.map((n) => [n.id, n.depth])).toEqual([
       ["c1", 1],
       ["g2", 2],
@@ -36,35 +43,63 @@ describe("fleetTree", () => {
     ])
   })
 
-  it("hangs sessions with an unknown parent, or none, under the root", () => {
-    const { nodes } = fleetTree("root", [
-      session("a", { parentID: "gone", created: 2 }),
-      session("b", { created: 1 }),
+  it("mounted on a child, lists only its own descendants, not its parent or siblings", () => {
+    const family = [
       session("root", { created: 0 }),
+      session("c1", { parentID: "root", created: 1 }),
+      session("c2", { parentID: "root", created: 2 }),
+      session("g1", { parentID: "c1", created: 3 }),
+      session("g2", { parentID: "c1", created: 4 }),
+      session("gg", { parentID: "g1", created: 5 }),
+      session("other", { parentID: "c2", created: 6 }),
+    ]
+    expect(fleetTree("c1", family, 0).nodes.map((n) => [n.id, n.depth])).toEqual([
+      ["g1", 1],
+      ["gg", 2],
+      ["g2", 1],
     ])
-    expect(nodes.map((n) => [n.id, n.depth])).toEqual([
-      ["b", 1],
-      ["a", 1],
-    ])
+    expect(fleetTree("c2", family, 0).nodes.map((n) => n.id)).toEqual(["other"])
+    expect(fleetTree("gg", family, 0).nodes).toEqual([])
   })
 
-  it("survives parent cycles and self-parents, listing every session once", () => {
-    const { nodes } = fleetTree("root", [
-      session("x", { parentID: "y", created: 1 }),
-      session("y", { parentID: "x", created: 2 }),
-      session("z", { parentID: "z", created: 3 }),
-    ])
-    expect(nodes.map((n) => n.id).sort()).toEqual(["x", "y", "z"])
-    expect(nodes).toHaveLength(3)
+  it("mounted on the root, lists everything below it", () => {
+    const family = [
+      session("c1", { parentID: "root", created: 1 }),
+      session("g1", { parentID: "c1", created: 2 }),
+      session("c2", { parentID: "root", created: 3 }),
+    ]
+    expect(fleetTree("root", family, 0).nodes.map((n) => n.id)).toEqual(["c1", "g1", "c2"])
   })
 
-  it("totals sessions, running ones and the first-level cost only", () => {
-    const { totals } = fleetTree("root", [
-      session("c1", { parentID: "root", status: "running", cost: 5, created: 1 }),
-      session("g1", { parentID: "c1", status: "running", cost: 2, created: 2 }),
-      session("c2", { parentID: "root", cost: 1, created: 3 }),
-    ])
-    expect(totals).toEqual({ children: 3, running: 2, cost: 6 })
+  it("leaves out sessions whose chain dangles, loops, or has no parent", () => {
+    const { nodes } = fleetTree(
+      "root",
+      [
+        session("ok", { parentID: "root", created: 1 }),
+        session("lost", { parentID: "gone", created: 2 }),
+        session("under-lost", { parentID: "lost", created: 3 }),
+        session("none", { created: 4 }),
+        session("x", { parentID: "y", created: 5 }),
+        session("y", { parentID: "x", created: 6 }),
+        session("z", { parentID: "z", created: 7 }),
+        session("root", { parentID: "root" }),
+      ],
+      0,
+    )
+    expect(nodes.map((n) => n.id)).toEqual(["ok"])
+  })
+
+  it("totals descendants at every depth, running ones, and the cost with the root's own", () => {
+    const { totals } = fleetTree(
+      "root",
+      [
+        session("c1", { parentID: "root", status: "running", cost: 5, created: 1 }),
+        session("g1", { parentID: "c1", status: "running", cost: 2, created: 2 }),
+        session("c2", { parentID: "root", cost: 1, created: 3 }),
+      ],
+      10,
+    )
+    expect(totals).toEqual({ children: 3, running: 2, cost: 8, withRoot: 18 })
   })
 })
 
