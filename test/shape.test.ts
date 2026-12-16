@@ -10,7 +10,7 @@ describe("describeShape", () => {
         { type: "text", text: SECRET, metadata: { experimental: { instructions: [{ key: "a", text: SECRET }] } } },
       ],
       messages: [{ role: "user", content: [{ type: "text", text: SECRET }] }],
-      tools: { [SECRET.length + "tool"]: { description: SECRET } },
+      tools: { search_files: { description: SECRET } },
       name: SECRET,
       list: [SECRET, [SECRET]],
       longEnum: { type: SECRET.repeat(10) },
@@ -21,6 +21,20 @@ describe("describeShape", () => {
   it("does not keep titles or labels, which can be file paths", () => {
     const text = JSON.stringify(describeShape({ title: SECRET, label: SECRET, wire: SECRET, meta: { label: SECRET } }))
     expect(text).not.toContain(SECRET)
+  })
+
+  it("keeps record keys such as tool names", () => {
+    const shape = describeShape({ tools: { search_files: { description: SECRET } } })
+    expect(JSON.stringify(shape)).toContain("search_files")
+  })
+
+  it("does not keep key values, which can be file paths", () => {
+    expect(JSON.stringify(describeShape({ key: "/home/me/secret/AGENTS.md" }))).not.toContain("secret")
+  })
+
+  it("leaks nothing when a shape is described again", () => {
+    const once = describeShape({ type: "text", text: SECRET, nested: [{ role: "user", text: SECRET }] })
+    expect(JSON.stringify(describeShape(once))).not.toContain(SECRET)
   })
 
   it("keeps short allow-listed values and drops long ones", () => {

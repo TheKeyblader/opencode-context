@@ -16,7 +16,9 @@ export interface RequestSummary {
   readonly agent: string
   readonly model: { readonly providerID?: string; readonly id?: string; readonly variant?: string }
   readonly systemParts: number
+  /** Instruction keys starting with `core/` (built-in sources); other keys can be file paths and are only counted. */
   readonly instructionKeys: readonly string[]
+  readonly otherInstructionKeys: number
   readonly toolNames: readonly string[]
   readonly messageCount: number
   readonly messages: ReadonlyArray<{ readonly role: string; readonly partTypes: readonly string[] }>
@@ -32,12 +34,15 @@ export interface RequestSummary {
  */
 export function summarizeRequest(event: RequestLike): RequestSummary {
   const instructionKeys: string[] = []
+  let otherInstructionKeys = 0
   for (const part of event.system) {
     const instructions = (part.metadata?.experimental as { instructions?: unknown } | undefined)?.instructions
     if (!Array.isArray(instructions)) continue
     for (const item of instructions) {
       const key = (item as { key?: unknown } | null)?.key
-      if (typeof key === "string") instructionKeys.push(key)
+      if (typeof key !== "string") continue
+      if (key.startsWith("core/")) instructionKeys.push(key)
+      else otherInstructionKeys++
     }
   }
   return {
@@ -46,6 +51,7 @@ export function summarizeRequest(event: RequestLike): RequestSummary {
     model: { providerID: event.model.providerID, id: event.model.id, variant: event.model.variant },
     systemParts: event.system.length,
     instructionKeys,
+    otherInstructionKeys,
     toolNames: Object.keys(event.tools),
     messageCount: event.messages.length,
     messages: event.messages.map((message) => ({

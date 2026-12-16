@@ -24,6 +24,7 @@ export default Plugin.define({
     const probe = ctx.options.probe === true
     const probeDir = typeof ctx.options.probeDir === "string" ? ctx.options.probeDir : DEFAULT_PROBE_DIR
     let captured = 0
+    // Both grow for the life of the server: acceptable, probing is diagnostic and off by default.
     const counters = new Map<string, number>()
     const seenSessions = new Set<string>()
     let warned = false
@@ -68,7 +69,9 @@ export default Plugin.define({
         recordProbe: async (input) => {
           if (!probe) return { written: false }
           const { name, shape } = input as { name: string; shape: object }
-          write(`gui-${safe(name)}-${Date.now()}.json`, shape)
+          // The server does not trust the caller to have stripped content: describe again so that nothing is written
+          // verbatim.
+          write(`gui-${safe(name)}-${Date.now()}.json`, describeShape(shape))
           return { written: true }
         },
       }),

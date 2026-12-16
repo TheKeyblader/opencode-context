@@ -33,6 +33,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
   const data = () => props.panel.session.server.data
   const sessionID = () => props.panel.session.id
 
+  // Phase 0 only: resources resolve to `string | value` so errors show inline; real cards will model errors properly.
   const [status] = createResource(
     () => props.panel.session.key,
     async () => {
@@ -69,6 +70,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
     },
   )
 
+  const infoKeys = () => Object.keys(info() ?? {})
   const info = () => data().session.get(sessionID()) as unknown as Record<string, unknown> | undefined
   const messages = () => data().session.message.list(sessionID())
   const tokens = () => lastAssistantWithUsage(messages())?.tokens
@@ -120,7 +122,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
       </div>
 
       <div style={heading}>{ctx.t("context.session")}</div>
-      <div>info keys: {info() ? Object.keys(info()!).join(", ") : "none"}</div>
+      <div>info keys: {infoKeys().join(", ") || "none"}</div>
       <div>parent field: {parentField() ?? "n/a"}</div>
       <div>messages: {messages().length}</div>
       <div>{sync() ? `message sync error: ${sync()}` : ""}</div>

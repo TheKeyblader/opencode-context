@@ -6,13 +6,13 @@ export interface ShapeOptions {
 
 /**
  * Property keys whose string value is an enum-like discriminator, never free text. Their value is kept when short.
- * Do not add keys that can hold names typed by the user, paths, titles or messages (`name`, `title`, `path`, `text`).
+ * Do not add keys that can hold names typed by the user, paths, titles or messages: `name`, `title`, `label`, `path`,
+ * `text`, and `key`, which can be an instruction file path.
  */
 export const ENUM_KEYS: ReadonlySet<string> = new Set([
   "type",
   "role",
   "kind",
-  "key",
   "mode",
   "providerID",
   "agent",
