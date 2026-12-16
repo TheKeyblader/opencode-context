@@ -23,12 +23,14 @@ const MIN_SLOTS = 24
 export function TimelineCard(props: {
   readonly ctx: Context
   readonly messages: ReadonlyArray<SessionMessageInfo>
+  readonly initial?: { readonly mode: Mode; readonly unit: Unit }
   readonly limit: number | undefined
   readonly trigger: number | undefined
 }): JSX.Element {
   const t = (key: string) => props.ctx.t(key)
-  const [mode, setMode] = createSignal<Mode>("total")
-  const [unit, setUnit] = createSignal<Unit>("step")
+  // The settings give the starting choice; the toggles then change it for this view only.
+  const [mode, setMode] = createSignal<Mode>(props.initial?.mode ?? "total")
+  const [unit, setUnit] = createSignal<Unit>(props.initial?.unit ?? "step")
 
   const data = createMemo(() => timeline(props.messages))
   const points = createMemo(() => (unit() === "turn" ? byTurn(data().points) : data().points))

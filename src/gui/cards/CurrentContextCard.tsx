@@ -34,8 +34,6 @@ export function CurrentContextCard(props: {
   readonly loading: boolean
   readonly error: unknown
   readonly onRefresh: () => void
-  readonly onBrowse: () => void
-  readonly onInsights: () => void
 }): JSX.Element {
   const t = (key: string) => props.ctx.t(key)
   const ui = props.ctx.ui
@@ -47,23 +45,15 @@ export function CurrentContextCard(props: {
     <Card
       title={t("card.current")}
       actions={
-        <span style={{ display: "inline-flex" }}>
-          <ui.Tooltip value={t("browser.open")}>
-            <ui.IconButton icon="magnifying-glass" label={t("browser.open")} size="small" onClick={props.onBrowse} />
-          </ui.Tooltip>
-          <ui.Tooltip value={t("insights.open")}>
-            <ui.IconButton icon="window-analytics" label={t("insights.open")} size="small" onClick={props.onInsights} />
-          </ui.Tooltip>
-          <ui.Tooltip value={t("action.refresh")}>
-            <ui.IconButton
-              icon="outline-rotate-clockwise"
-              label={t("action.refresh")}
-              size="small"
-              busy={props.loading && props.usage !== undefined}
-              onClick={props.onRefresh}
-            />
-          </ui.Tooltip>
-        </span>
+        <ui.Tooltip value={t("action.refresh")}>
+          <ui.IconButton
+            icon="outline-rotate-clockwise"
+            label={t("action.refresh")}
+            size="small"
+            busy={props.loading && props.usage !== undefined}
+            onClick={props.onRefresh}
+          />
+        </ui.Tooltip>
       }
     >
       <Show when={props.error !== undefined}>

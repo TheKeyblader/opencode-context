@@ -1,5 +1,6 @@
 import { createMemo, createSignal, For, Show, type JSX } from "solid-js"
 import { createLatest, type Context, type MountedSession } from "@opencode/plugin/gui"
+import type { StartOpen } from "../../core/settings"
 import { fleetTree, lastPrompt, type FleetInput } from "../../core/fleet"
 import { formatSeconds, formatTokens, formatUSD } from "../../core/format"
 import { groupColor, ERROR_COLOR } from "../charts/palette"
@@ -12,7 +13,12 @@ const muted: JSX.CSSProperties = { "font-size": "11px", opacity: 0.6, "font-vari
  * Titles are the task descriptions the parent gave; a sub-agent's prompt and messages are never shown. Clicking a row
  * opens that session in its own tab (`ctx.tabs.open`; the router API only reports the path and cannot navigate).
  */
-export function FleetCard(props: { readonly ctx: Context; readonly session: () => MountedSession }): JSX.Element {
+export function FleetCard(props: {
+  readonly ctx: Context
+  readonly session: () => MountedSession
+  /** `auto` opens the card when the session has sub-agents; the setting decides. */
+  readonly startOpen?: StartOpen
+}): JSX.Element {
   const t = (key: string, params?: Record<string, string | number>) => props.ctx.t(key, params)
   const data = () => props.session().server.data.session
 
@@ -89,7 +95,11 @@ export function FleetCard(props: { readonly ctx: Context; readonly session: () =
       <Card
         title={t("card.fleetCount", { count: fleet().totals.children })}
         collapsible
-        defaultOpen={fleet().totals.children > 0}
+        defaultOpen={
+          props.startOpen === undefined || props.startOpen === "auto"
+            ? fleet().totals.children > 0
+            : props.startOpen === "open"
+        }
       >
         <Show
           when={fleet().totals.children > 0}

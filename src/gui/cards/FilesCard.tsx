@@ -54,6 +54,8 @@ export function FilesCard(props: {
   readonly ctx: Context
   readonly messages: ReadonlyArray<SessionMessageInfo>
   readonly directory: string
+  /** Whether the card starts open; the setting decides. */
+  readonly defaultOpen?: boolean
 }): JSX.Element {
   const t = (key: string, params?: Record<string, string | number>) => props.ctx.t(key, params)
   const [filter, setFilter] = createSignal<Filter>("all")
@@ -77,7 +79,11 @@ export function FilesCard(props: {
   const option = (value: Filter) => ({ value, label: t(`files.filter.${value}`) })
 
   return (
-    <Card title={t("card.filesCount", { count: activity().files.length })} collapsible defaultOpen={false}>
+    <Card
+      title={t("card.filesCount", { count: activity().files.length })}
+      collapsible
+      defaultOpen={props.defaultOpen ?? false}
+    >
       <Segmented
         value={filter()}
         onChange={setFilter}

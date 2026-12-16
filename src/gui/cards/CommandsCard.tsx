@@ -44,6 +44,8 @@ const isFailure = (run: CommandRun) => run.status === "failed" || run.status ===
 export function CommandsCard(props: {
   readonly ctx: Context
   readonly messages: ReadonlyArray<SessionMessageInfo>
+  /** Whether the card starts open; the setting decides. */
+  readonly defaultOpen?: boolean
 }): JSX.Element {
   const t = (key: string, params?: Record<string, string | number>) => props.ctx.t(key, params)
   const [filter, setFilter] = createSignal<Filter>("all")
@@ -57,7 +59,11 @@ export function CommandsCard(props: {
     ms === undefined ? "–" : t("commands.seconds", { seconds: formatSeconds(ms) })
 
   return (
-    <Card title={t("card.commandsCount", { count: activity().runs.length })} collapsible defaultOpen={false}>
+    <Card
+      title={t("card.commandsCount", { count: activity().runs.length })}
+      collapsible
+      defaultOpen={props.defaultOpen ?? false}
+    >
       <Segmented
         value={filter()}
         onChange={setFilter}
