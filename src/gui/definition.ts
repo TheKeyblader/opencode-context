@@ -13,6 +13,7 @@ export const definition = Plugin.define({
       "current.error": "Could not load the context usage.",
       "messages.error": "Could not load the session's messages; the stats below may be incomplete.",
       "current.trigger": "Compaction trigger",
+      "current.tokens": "tokens",
       "current.breakdown": "Breakdown",
       "current.estimated": "estimated",
       "group.setup": "Setup",
@@ -59,6 +60,7 @@ export const definition = Plugin.define({
       "messages.error":
         "Impossible de charger les messages de la session ; les statistiques ci-dessous peuvent être incomplètes.",
       "current.trigger": "Seuil de compaction",
+      "current.tokens": "jetons",
       "current.breakdown": "Répartition",
       "current.estimated": "estimée",
       "group.setup": "Configuration",
