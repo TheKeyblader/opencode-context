@@ -43,18 +43,23 @@ export interface SessionCostInput {
 export interface TopSession {
   id: string
   title: string
-  /** Own cost plus the cost of every descendant found in the list. */
+  /** Lifetime cost: own cost plus that of every descendant found in the list, whenever it was spent. */
   cost: number
   /** Sessions in the group, the root included. */
   sessions: number
+  /** The latest `updated` of the root and its descendants. */
   updated: number
 }
 
 /**
- * Groups sessions under their root, follows `parentID` through the list, and ranks the roots by total cost.
+ * Groups sessions under their root, following `parentID` through the list, and ranks the groups by total cost.
  *
- * A session whose parent is not in the list is a root, so it keeps its own entry; a parent cycle is one group whose
- * root is its lowest id. Only roots updated at or after `from` are kept, at most `limit` of them, most expensive first.
+ * The cost is each session's lifetime `cost`, which is not split by day, so a group kept for a range shows everything
+ * it ever cost. A group is kept when its latest `updated` (root or any descendant) is at or after `from`, so a root
+ * whose sub-agents ran in the range counts. A session whose parent is not in the list (for example a child whose root
+ * is older than the pages read) is shown as a group of its own. A parent cycle is one group whose root is the lowest
+ * id of the cycle, and so is any session whose chain leads into a cycle. At most `limit` groups are returned, most
+ * expensive first.
  */
 export function topSessions(infos: ReadonlyArray<SessionCostInput>, from: number, limit: number): TopSession[] {
   const byID = new Map(infos.map((info) => [info.id, info]))
@@ -65,21 +70,22 @@ export function topSessions(infos: ReadonlyArray<SessionCostInput>, from: number
       seen.add(current.id)
       current = byID.get(current.parentID)!
     }
-    // A cycle has no root: take its lowest id, so every member of the cycle lands in the same group.
-    return seen.has(current.id) ? byID.get([...seen].sort()[0]!)! : current
+    if (!seen.has(current.id)) return current
+    // The chain looped back to `current`. Sessions that merely lead into the cycle are not part of it, so the root is
+    // the lowest id among the members walked from `current` around the loop, not among everything seen.
+    const members = [current.id]
+    for (let next = byID.get(current.parentID!)!; next.id !== current.id; next = byID.get(next.parentID!)!) {
+      members.push(next.id)
+    }
+    return byID.get(members.sort()[0]!)!
   }
   const groups = new Map<string, TopSession>()
   for (const info of infos) {
     const root = rootOf(info)
-    const group = groups.get(root.id) ?? {
-      id: root.id,
-      title: root.title ?? "",
-      cost: 0,
-      sessions: 0,
-      updated: root.time.updated,
-    }
+    const group = groups.get(root.id) ?? { id: root.id, title: root.title ?? "", cost: 0, sessions: 0, updated: 0 }
     group.cost += info.cost
     group.sessions++
+    group.updated = Math.max(group.updated, info.time.updated)
     groups.set(root.id, group)
   }
   return [...groups.values()]

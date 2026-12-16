@@ -104,9 +104,11 @@ opencode-context/
 
 ### Phase 5: Insights and settings
 
-- [ ] View of all sessions: KPIs, 7-day cost, heatmap, top skills and tools, clickable session cards
-      (`ctx.tabs.open`).
-- [ ] `SettingsPage`: displayed panels, timeline default values, system prompt prefix and suffix.
+- [x] View of all sessions: KPIs, 7-day cost, heatmap, models and tools, most expensive sessions
+      (`ctx.tabs.open`) (#25). Top skills left out: `stats` does not report them and reading every session's messages
+      is too heavy.
+- [ ] `SettingsPage`: displayed panels, timeline default values, header indicator (#26). The system prompt prefix and
+      suffix are left out for now: they change what is sent to the model, beyond observing.
 
 ### Phase 6: polish
 

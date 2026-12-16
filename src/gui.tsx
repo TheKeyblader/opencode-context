@@ -2,8 +2,8 @@ import { Command, Panel, Plugin, Slot, type PanelTab } from "@opencode/plugin/gu
 import { definition } from "./gui/definition"
 import { HeaderIndicator } from "./gui/indicator/HeaderIndicator"
 import { BrowserPanel } from "./gui/panels/BrowserPanel"
-import { InsightsPanel } from "./gui/panels/InsightsPanel"
 import { ContextPanel } from "./gui/panels/ContextPanel"
+import { InsightsPanel } from "./gui/panels/InsightsPanel"
 
 /** GUI entry of the plugin: a side panel and the `/context` command that toggles it. */
 export default Plugin.define({

@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest"
 import {
   formatClock,
+  formatCount,
+  formatDuration,
   formatSeconds,
   formatPercent,
   formatPercentShort,
@@ -55,6 +57,36 @@ describe("formatPercent", () => {
     [Number.NaN, "–"],
   ])("%d → %s", (ratio, expected) => {
     expect(formatPercent(ratio)).toBe(expected)
+  })
+})
+
+describe("formatCount", () => {
+  it.each([
+    [0, "0"],
+    [999, "999"],
+    [1000, "1 000"],
+    [4168, "4 168"],
+    [1_234_567, "1 234 567"],
+    [999.6, "1 000"],
+    [-12_345, "-12 345"],
+    [Number.NaN, "–"],
+    [Number.POSITIVE_INFINITY, "–"],
+  ])("%d → %s", (count, expected) => {
+    expect(formatCount(count)).toBe(expected)
+  })
+})
+
+describe("formatDuration", () => {
+  it.each([
+    [0, "0 ms"],
+    [13, "13 ms"],
+    [999, "999 ms"],
+    [999.6, "1.0 s"],
+    [1000, "1.0 s"],
+    [3200, "3.2 s"],
+    [Number.NaN, "–"],
+  ])("%d → %s", (ms, expected) => {
+    expect(formatDuration(ms)).toBe(expected)
   })
 })
 

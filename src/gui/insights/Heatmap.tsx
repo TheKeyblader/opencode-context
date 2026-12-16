@@ -1,5 +1,6 @@
-import { createMemo, For, type JSX } from "solid-js"
+import { createEffect, createMemo, For, type JSX } from "solid-js"
 import type { Context } from "@opencode/plugin/gui"
+import { formatCount } from "../../core/format"
 import { heatmapWeeks } from "../../core/insights"
 import { TIMELINE_COLORS } from "../charts/palette"
 
@@ -17,9 +18,15 @@ export function Heatmap(props: {
 }): JSX.Element {
   const weeks = createMemo(() => heatmapWeeks(props.activity, props.from, props.to))
   const tooltip = (date: string, steps: number) =>
-    `${date} · ${props.ctx.plural("insights.steps", steps, { formatted: steps })}`
+    `${date} · ${props.ctx.plural("insights.steps", steps, { formatted: formatCount(steps) })}`
+  let box: HTMLDivElement | undefined
+  // The latest week is the one that matters: keep the right end in view whenever the grid is drawn again.
+  createEffect(() => {
+    weeks()
+    if (box) box.scrollLeft = box.scrollWidth
+  })
   return (
-    <div style={{ "overflow-x": "auto", "padding-bottom": "4px" }}>
+    <div ref={box} style={{ "overflow-x": "auto", "padding-bottom": "4px" }}>
       <svg width={weeks().length * STEP} height={7 * STEP} role="img" aria-label={props.ctx.t("card.heatmap")}>
         <For each={weeks()}>
           {(week, w) => (

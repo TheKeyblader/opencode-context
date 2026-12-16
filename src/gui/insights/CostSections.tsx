@@ -1,6 +1,6 @@
 import { For, Show, type JSX } from "solid-js"
 import type { Context } from "@opencode/plugin/gui"
-import { formatUSD } from "../../core/format"
+import { formatCount, formatUSD } from "../../core/format"
 import { localDate, type TopSession } from "../../core/insights"
 import { TIMELINE_COLORS } from "../charts/palette"
 import { muted, row } from "./Async"
@@ -49,7 +49,8 @@ export function DailyCost(props: { readonly days: ReadonlyArray<DayCost> }): JSX
 export function TopSessions(props: {
   readonly ctx: Context
   readonly sessions: ReadonlyArray<TopSession>
-  readonly capped: boolean
+  /** The number of sessions read when the cap stopped the search; undefined when every session in range was read. */
+  readonly cap: number | undefined
   readonly open: (id: string) => void
 }): JSX.Element {
   return (
@@ -91,8 +92,8 @@ export function TopSessions(props: {
           </button>
         )}
       </For>
-      <Show when={props.capped}>
-        <div style={muted}>{props.ctx.t("insights.capped")}</div>
+      <Show when={props.cap}>
+        {(cap) => <div style={muted}>{props.ctx.t("insights.capped", { count: formatCount(cap()) })}</div>}
       </Show>
     </>
   )

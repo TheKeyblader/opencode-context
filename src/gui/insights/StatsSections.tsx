@@ -1,7 +1,7 @@
 import { For, Show, type JSX } from "solid-js"
 import type { SessionStatsInfo } from "@opencode/client"
 import type { Context } from "@opencode/plugin/gui"
-import { formatSeconds, formatTokens, formatUSD } from "../../core/format"
+import { formatCount, formatDuration, formatTokens, formatUSD } from "../../core/format"
 import { ERROR_COLOR, SUBTLE, TIMELINE_COLORS } from "../charts/palette"
 import { Tile, TileGrid } from "../cards/Card"
 import { muted, row } from "./Async"
@@ -15,10 +15,10 @@ export function Kpis(props: { readonly ctx: Context; readonly stats: SessionStat
   }
   return (
     <TileGrid>
-      <Tile label={t("insights.sessions")} value={String(props.stats.sessions)} />
-      <Tile label={t("insights.subagents")} value={String(props.stats.subagents)} />
-      <Tile label={t("insights.prompts")} value={String(props.stats.prompts)} />
-      <Tile label={t("insights.stepsLabel")} value={String(props.stats.steps)} />
+      <Tile label={t("insights.sessions")} value={formatCount(props.stats.sessions)} />
+      <Tile label={t("insights.subagents")} value={formatCount(props.stats.subagents)} />
+      <Tile label={t("insights.prompts")} value={formatCount(props.stats.prompts)} />
+      <Tile label={t("insights.stepsLabel")} value={formatCount(props.stats.steps)} />
       <Tile label={t("insights.tokens")} value={formatTokens(tokens())} />
       <Tile label={t("insights.cost")} value={formatUSD(props.stats.cost)} />
       <Tile label={t("insights.activeDays")} value={String(props.stats.activeDays)} />
@@ -46,7 +46,9 @@ export function Models(props: { readonly ctx: Context; readonly stats: SessionSt
               <span title={name} style={{ flex: 1, "min-width": 0, overflow: "hidden", "text-overflow": "ellipsis" }}>
                 {model.model.id}
               </span>
-              <span style={muted}>{props.ctx.plural("insights.steps", model.steps, { formatted: model.steps })}</span>
+              <span style={muted}>
+                {props.ctx.plural("insights.steps", model.steps, { formatted: formatCount(model.steps) })}
+              </span>
               <span style={muted}>
                 {formatTokens(tokens.input + tokens.output + tokens.reasoning + tokens.cache.read + tokens.cache.write)}
               </span>
@@ -85,11 +87,15 @@ export function Tools(props: { readonly ctx: Context; readonly stats: SessionSta
               {props.ctx.plural("insights.failed", tool.failed)}
             </span>
           </Show>
-          <span style={muted}>{props.ctx.plural("insights.calls", tool.calls)}</span>
-          <Show when={tool.durationP50 !== undefined}>
-            <span style={muted} title={props.ctx.t("insights.median")}>
-              {props.ctx.t("insights.seconds", { seconds: formatSeconds(tool.durationP50!) })}
-            </span>
+          <span style={muted}>
+            {props.ctx.plural("insights.calls", tool.calls, { formatted: formatCount(tool.calls) })}
+          </span>
+          <Show when={tool.durationP50}>
+            {(median) => (
+              <span style={muted} title={props.ctx.t("insights.median")}>
+                {formatDuration(median())}
+              </span>
+            )}
           </Show>
         </div>
       )}

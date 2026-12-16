@@ -36,13 +36,14 @@ export function InsightsPanel(props: { readonly ctx: Context; readonly panel: Pa
   const stats = () => ctx.client.experimental.session.stats
   const [range, setRange] = createSignal<Range>("7d")
   const [refreshes, setRefreshes] = createSignal(0)
-  // One object per range and refresh, so every fetch below follows the same request.
-  const key = createMemo(() => ({ range: range(), tag: `${range()}|${refreshes()}` }), undefined, {
+  // One object per range and refresh, holding the one clock reading all fetches use, so the heatmap, the daily costs
+  // and the ranking agree on what "today" is even when midnight passes between them.
+  const key = createMemo(() => ({ range: range(), now: Date.now(), tag: `${range()}|${refreshes()}` }), undefined, {
     equals: (a, b) => a.tag === b.tag,
   })
 
   const totals = createLatest(key, async (k, signal) => {
-    const now = Date.now()
+    const now = k.now
     const from = rangeStart(k.range, now)
     const data = await stats()(
       { from, to: from === undefined ? undefined : now, timezone, tools: "detail" },
@@ -60,7 +61,7 @@ export function InsightsPanel(props: { readonly ctx: Context; readonly panel: Pa
     () => (key().range === "7d" ? key() : undefined),
     async (k, signal) => {
       const days = await Promise.all(
-        dayRanges(Date.now(), 7).map(async (day) => ({
+        dayRanges(k.now, 7).map(async (day) => ({
           from: day.from,
           cost: (await stats()({ from: day.from, to: day.to, timezone, tools: "none" }, { signal })).cost,
         })),
@@ -70,7 +71,7 @@ export function InsightsPanel(props: { readonly ctx: Context; readonly panel: Pa
   )
   // Sessions come newest first; stop once they are older than the range, or at the cap.
   const top = createLatest(key, async (k, signal) => {
-    const from = rangeStart(k.range, Date.now())
+    const from = rangeStart(k.range, k.now)
     const infos: SessionCostInput[] = []
     let cursor: string | undefined
     let capped = false
@@ -157,7 +158,14 @@ export function InsightsPanel(props: { readonly ctx: Context; readonly panel: Pa
       </Card>
       <Card title={t("card.topSessions")}>
         <Async ctx={ctx} value={current(top.latest)} loading={top.loading} error={top.error}>
-          {(result) => <TopSessions ctx={ctx} sessions={result.sessions} capped={result.capped} open={open} />}
+          {(result) => (
+            <TopSessions
+              ctx={ctx}
+              sessions={result.sessions}
+              cap={result.capped ? SESSION_CAP : undefined}
+              open={open}
+            />
+          )}
         </Async>
       </Card>
     </div>
