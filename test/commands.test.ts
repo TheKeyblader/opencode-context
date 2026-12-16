@@ -43,8 +43,50 @@ describe("programOf", () => {
     ['bash -c "cmd /c \\"git log\\""', "git"],
     ["bash script.sh", "bash"],
     ["pwsh", "pwsh"],
+    ["TOKEN=abc curl", "curl"],
+    ["API-KEY=abc curl", "curl"],
+    ["FOO.BAR=secret cmd", "cmd"],
+    ["x?token=abc", "?"],
+    ["FOO=1", "?"],
+    ["env -u HOME git", "git"],
+    ["env -C /secret/dir git", "git"],
+    ["env --chdir=/secret git", "git"],
+    ["env --unset NAME -i FOO=1 make", "make"],
+    [">out.txt cmd", "cmd"],
+    ["2> err.log bun test", "bun"],
+    ["&>all.log make", "make"],
+    ["2>&1 bun test", "bun"],
+    ["< in.txt sort", "sort"],
+    ["https://h/x?token=SECRET", "?"],
+    ["curl https://h/x", "curl"],
+    ["C:\\Users\\me\\secret dir\\tool.exe --x", "?"],
+    ['"C:\\Users\\me\\secret dir\\tool.exe" --x', "tool"],
+    [".\\build", "?"],
+    ['pwsh -c "echo SECRET | grep x"', "echo"],
+    ["bash -c 'cd \"/a b\" && make'", "cd"],
+    ["/usr/bin/git status", "git"],
+    ["weird$name run", "?"],
+    ["a-very-long-program-name-that-goes-on-and-on-past-the-limit run", "?"],
   ])("%s → %s", (command, expected) => {
     expect(programOf(command)).toBe(expected)
+  })
+
+  it("never returns a secret, whatever the command looks like", () => {
+    const lines = [
+      "TOKEN=SECRET curl",
+      "SECRET=1 env SECRET=2 SECRET=3",
+      "x?token=SECRET",
+      "https://SECRET/x?token=SECRET",
+      "C:\\SECRET dir\\tool --x",
+      "env -C /SECRET git",
+      ">SECRET.txt",
+      "2>SECRET",
+      "SECRET$ run",
+      '"SECRET token" run',
+      "bash -c 'SECRET=1'",
+      "SECRET.KEY.WITH.MANY.PARTS.AND.MORE.CHARACTERS.TO.FILL.UP run",
+    ]
+    for (const line of lines) expect(programOf(line) ?? "").not.toContain("SECRET")
   })
 })
 
@@ -124,6 +166,36 @@ describe("commandActivity", () => {
       ["sleep", "user", "timeout", undefined, true],
       ["false", "user", "failed", 1, true],
       ["ls", "user", "ok", 3, true],
+    ])
+  })
+
+  it("treats a finished run without an exit code as ok, for both sources, and non-finite user exits as failed", () => {
+    const { runs } = commandActivity([
+      assistant(tool(done(command("git a")), { created: 1 })),
+      userShell({ command: "git b", status: "exited", time: { created: 2 } }),
+      userShell({ command: "git c", status: "exited", exit: "NaN", time: { created: 3 } }),
+      userShell({ command: "git d", status: "exited", exit: "Infinity", time: { created: 4 } }),
+      userShell({ command: "git e", status: "exited", exit: "-Infinity", time: { created: 5 } }),
+    ])
+    expect(runs.map((r) => [r.source, r.status, r.exit])).toEqual([
+      ["user", "failed", undefined],
+      ["user", "failed", undefined],
+      ["user", "failed", undefined],
+      ["user", "ok", undefined],
+      ["agent", "ok", undefined],
+    ])
+  })
+
+  it("leaves the total and median undefined for a program without any known duration", () => {
+    const { programs } = commandActivity([
+      assistant(
+        tool(done(command("git a")), { created: 1 }),
+        tool(done(command("bun b")), { created: 2, completed: 9 }),
+      ),
+    ])
+    expect(programs).toEqual([
+      { program: "bun", runs: 1, failures: 0, totalMs: 7, medianMs: 7 },
+      { program: "git", runs: 1, failures: 0, totalMs: undefined, medianMs: undefined },
     ])
   })
 
