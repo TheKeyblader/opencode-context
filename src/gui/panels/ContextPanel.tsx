@@ -4,6 +4,7 @@ import { createLatest } from "@opencode/plugin/gui"
 import { sessionStats } from "../../core/stats"
 import { ContextStatsCard, TokenStatsCard } from "../cards/StatsCards"
 import { CurrentContextCard } from "../cards/CurrentContextCard"
+import { ERROR_COLOR } from "../charts/palette"
 
 /**
  * The Context panel: current window composition, token totals, and session counts and cost.
@@ -24,13 +25,13 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
   const stats = createMemo(() => sessionStats(messages()))
 
   const [refreshes, setRefreshes] = createSignal(0)
-  // The key changes with the session, the step count and manual refreshes, not with streamed tokens.
+  // The key changes with the session, the step and compaction counts and manual refreshes, not with streamed tokens.
   const usage = createLatest(
-    () => `${props.panel.session.key}|${stats().steps}|${refreshes()}`,
-    async () => {
+    () => `${props.panel.session.key}|${stats().steps}|${stats().compactions}|${refreshes()}`,
+    async (_key, signal) => {
       const id = sessionID()
       // `topItems` is left out (the server rejects 0) and `includeText` is never set: no content reaches the panel.
-      return { id, info: await ctx.client.experimental.session.contextUsage({ sessionID: id }) }
+      return { id, info: await ctx.client.experimental.session.contextUsage({ sessionID: id }, { signal }) }
     },
   )
   // `latest` outlives a session switch; ignore it when it belongs to another session.
@@ -39,7 +40,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
   return (
     <div style={{ padding: "4px 12px", display: "flex", "flex-direction": "column" }}>
       <Show when={sync.error !== undefined}>
-        <div style={{ "font-size": "12px", color: "#dc2626" }}>{ctx.t("messages.error")}</div>
+        <div style={{ "font-size": "12px", color: ERROR_COLOR }}>{ctx.t("messages.error")}</div>
       </Show>
       <CurrentContextCard
         ctx={ctx}

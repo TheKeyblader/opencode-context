@@ -1,4 +1,5 @@
 import { For, Show, type JSX } from "solid-js"
+import { barLayout } from "../../core/bar"
 import type { Segment } from "../../core/categories"
 import { formatTokens } from "../../core/format"
 import { segmentColor } from "./palette"
@@ -16,16 +17,14 @@ export function StackedBar(props: {
 }): JSX.Element {
   const width = 1000
   const height = 16
-  const scale = (tokens: number) => (props.limit > 0 ? Math.min(width, (tokens / props.limit) * width) : 0)
-  const rects = () => {
-    let x = 0
-    return props.segments.map((segment) => {
-      const w = Math.max(0, Math.min(scale(segment.tokens), width - x))
-      const rect = { segment, x, w }
-      x += w
-      return rect
-    })
-  }
+  const layout = () =>
+    barLayout(
+      props.segments.map((segment) => segment.tokens),
+      props.limit,
+      props.marker,
+      width,
+    )
+  const rects = () => layout().rects.map((rect, i) => ({ ...rect, segment: props.segments[i]! }))
 
   return (
     <svg
@@ -44,7 +43,7 @@ export function StackedBar(props: {
           </rect>
         )}
       </For>
-      <Show when={props.marker !== undefined && props.marker > 0 ? scale(props.marker) : undefined}>
+      <Show when={layout().marker}>
         {(x) => (
           <line
             x1={x()}

@@ -15,6 +15,18 @@ describe("formatTokens", () => {
     [999_950, "1M"],
     [1_000_000, "1M"],
     [1_234_567, "1.2M"],
+    [999_949_999, "999.9M"],
+    // rounds up to 1000M, which must read as 1B
+    [999_999_999, "1B"],
+    [1_000_000_000, "1B"],
+    [2_500_000_000, "2.5B"],
+    [1_500_000_000_000, "1500B"],
+    [-1234, "-1.2k"],
+    [-999, "-999"],
+    [-999_999_999, "-1B"],
+    [Number.NaN, "–"],
+    [Number.POSITIVE_INFINITY, "–"],
+    [Number.NEGATIVE_INFINITY, "–"],
   ])("%d → %s", (tokens, expected) => {
     expect(formatTokens(tokens)).toBe(expected)
   })
@@ -31,6 +43,9 @@ describe("formatPercent", () => {
     [0.5, "50%"],
     [1, "100%"],
     [1.234, "123.4%"],
+    // 0.1005 * 1000 is 100.49999999999999 in binary; it must still round half up
+    [0.1005, "10.1%"],
+    [Number.NaN, "–"],
   ])("%d → %s", (ratio, expected) => {
     expect(formatPercent(ratio)).toBe(expected)
   })
@@ -40,9 +55,14 @@ describe("formatUSD", () => {
   it.each([
     [0, "$0.00"],
     [0.001, "<$0.01"],
+    [0.004, "<$0.01"],
     [0.005, "$0.01"],
+    [0.015, "$0.02"],
+    [1.005, "$1.01"],
     [1.234, "$1.23"],
     [1234.5, "$1234.50"],
+    [-1.5, "-$1.50"],
+    [Number.NaN, "–"],
   ])("%d → %s", (amount, expected) => {
     expect(formatUSD(amount)).toBe(expected)
   })

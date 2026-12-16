@@ -4,7 +4,7 @@ import type { Context } from "@opencode/plugin/gui"
 import { segments, type CategoryGroup } from "../../core/categories"
 import { formatPercent, formatTokens } from "../../core/format"
 import { StackedBar } from "../charts/StackedBar"
-import { segmentColor } from "../charts/palette"
+import { ERROR_COLOR, segmentColor } from "../charts/palette"
 import { Card } from "./Card"
 
 const GROUPS: ReadonlyArray<CategoryGroup> = ["setup", "conversation", "tools"]
@@ -41,7 +41,7 @@ export function CurrentContextCard(props: {
       }
     >
       <Show when={props.error !== undefined}>
-        <div style={{ "font-size": "12px", color: "#dc2626" }}>{t("current.error")}</div>
+        <div style={{ "font-size": "12px", color: ERROR_COLOR }}>{t("current.error")}</div>
       </Show>
       <Show
         when={props.usage}
@@ -71,6 +71,9 @@ export function CurrentContextCard(props: {
                 </div>
               )}
             </Show>
+            <div style={{ "font-size": "11px", opacity: 0.7 }}>
+              {t("current.breakdown")}: {formatTokens(total())} ({t("current.estimated")})
+            </div>
             <For each={GROUPS}>
               {(group) => (
                 <Show when={all().some((segment) => segment.group === group)}>

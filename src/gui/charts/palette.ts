@@ -23,6 +23,9 @@ const COLORS: Record<CategoryID, string> = {
   other: "#9ca3af",
 }
 
+/** Colour of error lines; readable on light and dark themes. */
+export const ERROR_COLOR = "#dc2626"
+
 /** Colour of a segment. */
 export function segmentColor(id: CategoryID): string {
   return COLORS[id]
