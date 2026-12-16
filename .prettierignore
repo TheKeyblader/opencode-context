@@ -1,0 +1,4 @@
+dist
+bun.lock
+.probe
+node_modules
