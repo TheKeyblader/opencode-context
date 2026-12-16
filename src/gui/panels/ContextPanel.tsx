@@ -4,6 +4,7 @@ import { ContextStatsCard, TokenStatsCard } from "../cards/StatsCards"
 import { CurrentContextCard } from "../cards/CurrentContextCard"
 import { CommandsCard } from "../cards/CommandsCard"
 import { EventsCard } from "../cards/EventsCard"
+import { FleetCard } from "../cards/FleetCard"
 import { FilesCard } from "../cards/FilesCard"
 import { TimelineCard } from "../cards/TimelineCard"
 import { ERROR_COLOR } from "../charts/palette"
@@ -51,6 +52,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
       <EventsCard ctx={ctx} messages={state.messages()} />
       <FilesCard ctx={ctx} messages={state.messages()} directory={session().directory} />
       <CommandsCard ctx={ctx} messages={state.messages()} />
+      <FleetCard ctx={ctx} session={session} />
       <TokenStatsCard ctx={ctx} stats={state.stats()} />
       <ContextStatsCard
         ctx={ctx}
