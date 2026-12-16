@@ -145,7 +145,32 @@ describe("fileActivity", () => {
     ])
   })
 
-  it("lists searches newest first with their match count and no pattern", () => {
+  it("counts a file listed twice in one edit as one edit, with both line counts", () => {
+    const { files } = fileActivity(
+      [
+        assistant(
+          tool(
+            "edit",
+            done(
+              { path: `${POSIX}/x.ts` },
+              {
+                files: [
+                  { file: `${POSIX}/x.ts`, additions: 1, deletions: 2 },
+                  { file: `${POSIX}/x.ts`, additions: 3, deletions: 0 },
+                ],
+              },
+            ),
+            5,
+          ),
+          tool("edit", done({ oldString: SECRET }), 6),
+        ),
+      ],
+      POSIX,
+    )
+    expect(files.map((f) => [f.path, f.edits, f.additions, f.deletions])).toEqual([["x.ts", 1, 4, 2]])
+  })
+
+  it("lists searches newest first with their match count and no pattern, failed ones flagged", () => {
     const { searches } = fileActivity(
       [
         assistant(
@@ -157,8 +182,9 @@ describe("fileActivity", () => {
       POSIX,
     )
     expect(searches).toEqual([
-      { tool: "glob", path: ".", matches: undefined, time: 2 },
-      { tool: "grep", path: "src", matches: 7, time: 1 },
+      { tool: "grep", path: ".", matches: undefined, failed: true, time: 3 },
+      { tool: "glob", path: ".", matches: undefined, failed: false, time: 2 },
+      { tool: "grep", path: "src", matches: 7, failed: false, time: 1 },
     ])
   })
 

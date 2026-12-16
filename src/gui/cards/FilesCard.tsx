@@ -111,7 +111,16 @@ export function FilesCard(props: {
           <div style={{ ...muted, "margin-top": "4px", "text-transform": "uppercase" }}>{t("files.searches")}</div>
           <For each={shownSearches()}>
             {(search) => (
-              <div style={{ display: "flex", "align-items": "center", gap: "6px", "font-size": "12px" }}>
+              <div
+                style={{
+                  display: "flex",
+                  "align-items": "center",
+                  gap: "6px",
+                  "font-size": "12px",
+                  opacity: search.failed ? 0.5 : 1,
+                }}
+                title={search.failed ? t("files.searchFailed") : undefined}
+              >
                 <span style={muted}>{search.tool}</span>
                 <Path path={search.path} />
                 <Show when={search.matches !== undefined}>

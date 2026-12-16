@@ -32,7 +32,10 @@ export interface SearchEntry {
   tool: string
   /** The searched path, normalised like file paths; `.` when the call gave none. */
   path: string
+  /** Undefined when the tool reported none, or when the search failed. */
   matches: number | undefined
+  /** The call ended in an error; shown muted. */
+  failed: boolean
   time: number
 }
 
@@ -55,7 +58,8 @@ const slashes = (path: string) => {
 
 /**
  * Normalises a path for display and grouping: `/` separators, no `./` prefix or trailing slash, and relative to
- * `directory` when it lies inside it. Drive-letter paths compare case-insensitively, as Windows does.
+ * `directory` when it lies inside it. Drive-letter paths compare case-insensitively, as Windows does. `..` segments
+ * and UNC paths are not resolved: they are shown as the tool gave them.
  */
 export function normalisePath(path: string, directory: string): string {
   const p = slashes(path)
@@ -84,8 +88,8 @@ function lineCount(content: string): number {
  * Reads the tool parts of assistant messages into per-file and per-search figures.
  *
  * Only paths, counts and times are kept: file content, patterns, patches and old or new strings are read for their
- * length or not at all, and never copied. Operations that have not finished are ignored; failed ones only add to
- * `errors`. Operations inside Code Mode are not seen.
+ * length or not at all, and never copied. Operations that have not finished are ignored; failed file operations only
+ * add to `errors`, failed searches are listed with `failed`. Operations inside Code Mode are not seen.
  */
 export function fileActivity(messages: ReadonlyArray<SessionMessageInfo>, directory: string): FileActivity {
   const byPath = new Map<string, FileEntry>()
@@ -116,10 +120,9 @@ export function fileActivity(messages: ReadonlyArray<SessionMessageInfo>, direct
       const path = text(input.path)
 
       if (kind === "search") {
-        if (state.status === "completed") {
-          const matches = typeof metadata.matches === "number" ? metadata.matches : undefined
-          searches.push({ tool: part.name, path: normalisePath(path ?? ".", directory), matches, time })
-        }
+        const failed = state.status === "error"
+        const matches = failed || typeof metadata.matches !== "number" ? undefined : count(metadata.matches)
+        searches.push({ tool: part.name, path: normalisePath(path ?? ".", directory), matches, failed, time })
         continue
       }
       if (state.status === "error") {
@@ -135,13 +138,21 @@ export function fileActivity(messages: ReadonlyArray<SessionMessageInfo>, direct
       if (kind === "edit") {
         // One edit can touch several files; `metadata.files` says which, and how much.
         const touched = Array.isArray(metadata.files) ? metadata.files.map(record) : []
-        const named = touched.filter((item) => text(item.file) !== undefined)
+        const named = touched.flatMap((item) => {
+          const file = text(item.file)
+          return file === undefined
+            ? []
+            : [{ file, additions: count(item.additions), deletions: count(item.deletions) }]
+        })
         if (named.length === 0 && path !== undefined) entry(path, time).edits++
+        // A file listed twice in one call is still one edit; its line counts add up.
+        const edited = new Set<FileEntry>()
         for (const item of named) {
-          const file = entry(text(item.file)!, time)
-          file.edits++
-          file.additions += count(item.additions)
-          file.deletions += count(item.deletions)
+          const file = entry(item.file, time)
+          if (!edited.has(file)) file.edits++
+          edited.add(file)
+          file.additions += item.additions
+          file.deletions += item.deletions
         }
       }
     }
