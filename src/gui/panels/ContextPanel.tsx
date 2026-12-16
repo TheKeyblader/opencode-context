@@ -42,6 +42,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
         error={state.error()}
         onRefresh={state.refresh}
         onBrowse={() => ctx.layout.toggle(`${ctx.id}:browser`, session())}
+        onInsights={() => ctx.layout.toggle(`${ctx.id}:insights`, session())}
       />
       <TimelineCard
         ctx={ctx}

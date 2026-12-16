@@ -41,6 +41,22 @@ export function formatSeconds(ms: number): string {
   return (Math.round(ms / 100) / 10).toFixed(1)
 }
 
+/**
+ * A whole number with thousands grouped by a narrow no-break space (U+202F): `4 168`. Rounds to an integer, keeps the
+ * sign, and gives an en dash for `NaN` and infinities. Locale independent.
+ */
+export function formatCount(count: number): string {
+  if (!Number.isFinite(count)) return DASH
+  const rounded = Math.round(count)
+  return `${rounded < 0 ? "-" : ""}${String(Math.abs(rounded)).replace(/\B(?=(\d{3})+$)/g, " ")}`
+}
+
+/** A duration: `13 ms` below one second, else seconds with one decimal (`3.2 s`). Locale independent. */
+export function formatDuration(ms: number): string {
+  if (!Number.isFinite(ms)) return DASH
+  return Math.round(ms) < 1000 ? `${Math.round(ms)} ms` : `${formatSeconds(ms)} s`
+}
+
 /** Like {@link formatPercent}, but a whole number from 10% up (`21.3%` → `21%`), for small spaces. */
 export function formatPercentShort(ratio: number): string {
   return Math.abs(ratio) >= 0.1 && Number.isFinite(ratio) ? `${Math.round(ratio * 100)}%` : formatPercent(ratio)

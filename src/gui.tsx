@@ -3,6 +3,7 @@ import { definition } from "./gui/definition"
 import { HeaderIndicator } from "./gui/indicator/HeaderIndicator"
 import { BrowserPanel } from "./gui/panels/BrowserPanel"
 import { ContextPanel } from "./gui/panels/ContextPanel"
+import { InsightsPanel } from "./gui/panels/InsightsPanel"
 
 /** GUI entry of the plugin: a side panel and the `/context` command that toggles it. */
 export default Plugin.define({
@@ -52,6 +53,36 @@ export default Plugin.define({
       run: () => {
         const session = ctx.sessions.current()
         if (session) ctx.layout.toggle(`${ctx.id}:browser`, session)
+      },
+    }))
+
+    const insightsTab: PanelTab = {
+      id: "insights",
+      get title() {
+        return ctx.t("insights.title")
+      },
+      closable: "compact",
+    }
+
+    ctx.add(Panel, {
+      id: "insights",
+      region: "side",
+      wide: true,
+      list: (input) => (input.open.includes("insights") ? [insightsTab] : []),
+      render: (props) => <InsightsPanel ctx={ctx} panel={props} />,
+    })
+
+    ctx.add(Command, (): Command => ({
+      id: "insights",
+      get title() {
+        return ctx.t("insights.command")
+      },
+      get enabled() {
+        return ctx.sessions.current() !== undefined
+      },
+      run: () => {
+        const session = ctx.sessions.current()
+        if (session) ctx.layout.toggle(`${ctx.id}:insights`, session)
       },
     }))
 
