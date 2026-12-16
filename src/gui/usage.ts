@@ -1,5 +1,5 @@
 import { createMemo, createSignal } from "solid-js"
-import type { SessionContextUsageInfo } from "@opencode/client"
+import type { SessionContextUsageInfo, SessionMessageInfo } from "@opencode/client"
 import { createLatest, type Context, type MountedSession } from "@opencode/plugin/gui"
 import { sessionStats, type SessionStats } from "../core/stats"
 
@@ -7,6 +7,8 @@ import { sessionStats, type SessionStats } from "../core/stats"
 export interface SessionUsage {
   /** Figures computed from the session's messages; empty while disabled or not synced yet. */
   readonly stats: () => SessionStats
+  /** The session's stored messages (empty while disabled or not synced yet). Never render their content. */
+  readonly messages: () => ReadonlyArray<SessionMessageInfo>
   /** Context usage of the session, or undefined before the first result and for a result of another session. */
   readonly usage: () => SessionContextUsageInfo | undefined
   /** A usage request is in flight. */
@@ -50,10 +52,11 @@ export function createSessionUsage(
   // Messages may not be synced for this session yet; `list` stays empty until `sync` resolves.
   const sync = createLatest(syncTarget, (target) => target.data.session.message.sync(target.id))
 
-  const stats = createMemo(() => {
+  const messages = () => {
     const current = active()
-    return current ? sessionStats(current.server.data.session.message.list(current.id)) : EMPTY
-  })
+    return current ? current.server.data.session.message.list(current.id) : []
+  }
+  const stats = createMemo(() => (active() ? sessionStats(messages()) : EMPTY))
 
   const [refreshes, setRefreshes] = createSignal(0)
   const usageTarget = createMemo(
@@ -74,6 +77,7 @@ export function createSessionUsage(
 
   return {
     stats,
+    messages,
     // `latest` outlives a session switch; ignore it when it belongs to another session.
     usage: () => (latest.latest?.id === session()?.id ? latest.latest?.info : undefined),
     loading: () => latest.loading,

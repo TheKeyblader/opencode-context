@@ -76,14 +76,14 @@ opencode-context/
 
 ### Phase 1: MVP
 
-- [ ] `categories.ts` and `stats.ts`, with unit tests (#3). Phase 0 showed that OpenCode already measures the
+- [x] `categories.ts` and `stats.ts`, with unit tests (#3). Phase 0 showed that OpenCode already measures the
       composition (`experimental.session.contextUsage`, 15 buckets) and stores real tokens per step, so the plugin
       displays these instead of classifying and estimating requests itself; the 8 categories planned for `compose.ts`
       are replaced by OpenCode's buckets grouped for display. Server capture moves to phase 2, for history across
       compactions.
-- [ ] **Context** panel with three cards: Current Context (stacked bar relative to `window.limit`), Token Stats and
+- [x] **Context** panel with three cards: Current Context (stacked bar relative to `window.limit`), Token Stats and
       Context Stats (steps, turns, cost) (#4).
-- [ ] The `/context` command (done in phase 0) and an indicator, only if it adds something to the app's own context
+- [x] The `/context` command (done in phase 0) and an indicator, only if it adds something to the app's own context
       ring (#5).
 
 ### Phase 2: context evolution

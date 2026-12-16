@@ -35,6 +35,15 @@ export const TOKEN_COLORS = {
   reasoning: "#a855f7",
 } as const
 
+/** Colours of the Timeline: bars, growth and shrinkage in Delta mode, and the two kinds of marker. */
+export const TIMELINE_COLORS = {
+  bar: "#3b82f6",
+  up: "#ea580c",
+  down: "#16a34a",
+  compaction: "#a855f7",
+  model: "#eab308",
+} as const
+
 /** Fill of empty tracks and borders of frames: the text colour at low opacity follows any theme. */
 export const SUBTLE = "color-mix(in srgb, currentColor 10%, transparent)"
 
