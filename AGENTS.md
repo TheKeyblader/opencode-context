@@ -110,6 +110,8 @@ Changes reach `main` only through pull requests, which the maintainer squash-mer
   addresses. Catch up with `main` by merging it in.
 - The maintainer merges. Agents never merge a pull request or push to `main`.
 - Stage files by name. Never commit `dist/`, local OpenCode config, or anything machine-specific.
+- A pull request that changes what users see or install adds a line under `## [Unreleased]` in `CHANGELOG.md`, in
+  the user's terms. Releases follow "Releasing" in `CONTRIBUTING.md`; agents never push tags.
 
 ## Working with sub-agents
 
