@@ -49,8 +49,13 @@ export function createSessionUsage(
     undefined,
     { equals: (a, b) => a?.key === b?.key },
   )
-  // Messages may not be synced for this session yet; `list` stays empty until `sync` resolves.
-  const sync = createLatest(syncTarget, (target) => target.data.session.message.sync(target.id))
+  // `sync` loads only the latest window of messages, the part a transcript shows first. Stats count every step of the
+  // session, so the older pages are loaded too; the app keeps them in the same store it would fill on scroll.
+  const sync = createLatest(syncTarget, async (target, signal) => {
+    const messages = target.data.session.message
+    await messages.sync(target.id)
+    if (messages.more(target.id)) await messages.loadMore(target.id, { all: true, signal })
+  })
 
   const messages = () => {
     const current = active()
