@@ -59,7 +59,9 @@ Hard constraints of the GUI bundle:
 The plugin sees every prompt, file and tool output of every session on the machine, including work sessions.
 
 - Never persist message, prompt or tool content. Store sizes, counts, ids and category names only. The Context Browser
-  re-reads content on demand through `ctx.session.context`.
+  shows part titles and, when the user expands an item, its content, read on demand (`contextRaw`, the GUI's message
+  store). It keeps them in memory only while shown, and never stores or logs them. Other views render numbers and
+  fixed labels, never titles or content.
 - Diagnostic probes record **shapes** (keys, types, string lengths), never values, are off by default, and write under
   `.probe/` (git-ignored) or the plugin's own storage. Never commit probe output.
 - No network calls other than to the local OpenCode server.

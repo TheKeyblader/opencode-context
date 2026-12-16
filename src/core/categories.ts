@@ -45,6 +45,14 @@ const OTHER: CategoryInfo = { label: "bucket.other", group: "tools" }
 
 const ORDER = Object.keys(KNOWN) as SessionContextUsageBucketID[]
 
+/** Every category id in display order, `other` last. */
+export const CATEGORY_IDS: ReadonlyArray<CategoryID> = [...ORDER, "other"]
+
+/** The category of a server bucket id: itself when this plugin knows it, else `other`. */
+export function categoryOf(id: string): CategoryID {
+  return Object.hasOwn(KNOWN, id) ? (id as SessionContextUsageBucketID) : "other"
+}
+
 /** Display order of the groups. */
 export const GROUPS: ReadonlyArray<CategoryGroup> = ["setup", "conversation", "tools"]
 
@@ -85,7 +93,7 @@ export function categoryInfo(id: CategoryID): Readonly<CategoryInfo> {
 export function segments(buckets: ReadonlyArray<{ id: string; tokens: number; count: number }>): Segment[] {
   const byId = new Map<CategoryID, { tokens: number; count: number }>()
   for (const bucket of buckets) {
-    const id: CategoryID = Object.hasOwn(KNOWN, bucket.id) ? (bucket.id as SessionContextUsageBucketID) : "other"
+    const id = categoryOf(bucket.id)
     const acc = byId.get(id) ?? { tokens: 0, count: 0 }
     acc.tokens += bucket.tokens
     acc.count += bucket.count
