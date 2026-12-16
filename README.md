@@ -1,4 +1,4 @@
-# opencode-context-insights
+# @enx2/opencode-context-insights
 
 An OpenCode V2 plugin for OpenCode Desktop that shows what fills a session's context window, how it got there, and
 what the session and its sub-agents did and cost.
@@ -46,7 +46,7 @@ the only one OpenCode Desktop reads GUI plugins from:
 
 ```jsonc
 {
-  "plugins": ["opencode-context-insights"],
+  "plugins": ["@enx2/opencode-context-insights"],
 }
 ```
 
