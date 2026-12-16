@@ -1,8 +1,21 @@
 {
-  "name": "opencode-context-insights",
+  "name": "@enx2/opencode-context-insights",
   "version": "0.0.0",
   "private": true,
+  "description": "OpenCode Desktop plugin that shows what fills a session's context window, how it got there, and what it cost.",
+  "keywords": [
+    "opencode",
+    "opencode-plugin",
+    "context",
+    "tokens"
+  ],
   "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/TheKeyblader/opencode-context.git"
+  },
+  "homepage": "https://github.com/TheKeyblader/opencode-context#readme",
+  "bugs": "https://github.com/TheKeyblader/opencode-context/issues",
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
@@ -10,10 +23,15 @@
     "./gui-experimental": "./dist/gui-experimental.cjs"
   },
   "files": [
-    "src",
-    "dist"
+    "src/index.ts",
+    "src/rpc.ts",
+    "dist/gui-experimental.cjs"
   ],
+  "publishConfig": {
+    "access": "public"
+  },
   "scripts": {
+    "prepack": "bun run build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "build": "vite build",
