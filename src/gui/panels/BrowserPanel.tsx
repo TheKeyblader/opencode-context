@@ -1,7 +1,7 @@
-import { createMemo, createSignal, For, Show, type JSX } from "solid-js"
-import type { SessionContextUsageRawInfo, SessionContextUsageRawPart } from "@opencode/client"
+import { createEffect, createMemo, createSignal, For, on, Show, type JSX } from "solid-js"
+import type { SessionContextUsageRawPart } from "@opencode/client"
 import { createLatest, type Context, type PanelProps } from "@opencode/plugin/gui"
-import { browseGroups, diffParts } from "../../core/browser"
+import { browseGroups, diffParts, type BrowseGroup } from "../../core/browser"
 import { Card } from "../cards/Card"
 import { GroupSection, PAGE, type BrowserView } from "../browser/GroupSection"
 import { ERROR_COLOR } from "../charts/palette"
@@ -32,56 +32,61 @@ export function BrowserPanel(props: { readonly ctx: Context; readonly panel: Pan
   const raw = createLatest(target, async (current, signal) => {
     const info = await ctx.client.experimental.session.contextRaw({ sessionID: current.id }, { signal })
     const diff = last?.id === current.id ? diffParts(last.parts, info.parts) : undefined
-    last = { id: current.id, parts: info.parts }
+    // Only a reply that is still the shown one becomes the baseline, not one a newer request has superseded.
+    if (!signal.aborted && session().id === current.id) last = { id: current.id, parts: info.parts }
     return { id: current.id, info, diff }
   })
   // `latest` outlives a session switch; ignore it when it belongs to another session.
   const result = () => (raw.latest?.id === session().id ? raw.latest : undefined)
   const groups = createMemo(() => browseGroups(result()?.info.parts ?? []))
   const total = () => groups().reduce((sum, group) => sum + group.tokens, 0)
+  // Rows are looked up by id and key, so a refresh swaps the data without remounting what is on screen.
+  const groupIDs = createMemo(() => groups().map((group) => group.id))
+  const groupByID = createMemo(() => new Map(groups().map((group) => [group.id as string, group])))
+  const partByKey = createMemo(
+    () => new Map(groups().flatMap((group) => group.items.map((item) => [item.key, item.part] as const))),
+  )
+  const largest = createMemo(
+    () => groups().reduce<BrowseGroup | undefined>((a, b) => (a && a.tokens >= b.tokens ? a : b), undefined)?.id,
+  )
 
-  // One request with the prompt text per raw result; the promise dies with the result it belongs to.
-  const prompts = new WeakMap<SessionContextUsageRawInfo, Promise<Map<number, { title: string; text: string }>>>()
-  const loadPrompt = (info: SessionContextUsageRawInfo) => {
-    let promise = prompts.get(info)
-    if (!promise) {
-      promise = ctx.client.experimental.session
-        .contextRaw({ sessionID: info.sessionID, includePrompt: true })
-        .then(
-          (full) =>
-            new Map(
-              full.parts.flatMap((part) =>
-                part.text === undefined ? [] : [[part.index, { title: part.title, text: part.text }] as const],
-              ),
-            ),
-        )
-      prompts.set(info, promise)
-      promise.catch(() => prompts.delete(info))
-    }
-    return promise
+  // Asks again with the prompt included, keeps the one part's text and lets the (large) response go.
+  const fetchText = async (part: SessionContextUsageRawPart, signal: AbortSignal) => {
+    const full = await ctx.client.experimental.session.contextRaw(
+      { sessionID: session().id, includePrompt: true },
+      { signal },
+    )
+    return full.parts.find((p) => p.index === part.index && p.title === part.title)?.text
   }
 
-  // Open groups and items share one set; `undefined` means the default (only the largest group open).
+  // Open groups and items share one set, keyed by group id and part key; `undefined` means the default (the largest
+  // group open).
   const [opened, setOpened] = createSignal<ReadonlySet<string> | undefined>()
   const isOpen = (id: string) => {
     const set = opened()
-    return set ? set.has(id) : id === [...groups()].sort((a, b) => b.tokens - a.tokens)[0]?.id
+    return set ? set.has(id) : id === largest()
   }
   const toggle = (id: string) => {
-    const set = new Set(
-      opened() ??
-        groups()
-          .filter((g) => isOpen(g.id))
-          .map((g) => g.id),
-    )
+    const set = new Set(opened() ?? (largest() === undefined ? [] : [largest()!]))
     if (!set.delete(id)) set.add(id)
     setOpened(set)
   }
   const [limits, setLimits] = createSignal<Readonly<Record<string, number>>>({})
+  createEffect(
+    on(
+      () => session().key,
+      () => {
+        setOpened(undefined)
+        setLimits({})
+      },
+      { defer: true },
+    ),
+  )
   const view: BrowserView = {
     session,
-    info: () => result()?.info,
-    loadPrompt,
+    fetchText,
+    group: (id) => groupByID().get(id),
+    part: (key) => partByKey().get(key),
     isOpen,
     toggle,
     limit: (id) => limits()[id] ?? PAGE,
@@ -126,7 +131,12 @@ export function BrowserPanel(props: { readonly ctx: Context; readonly panel: Pan
             </Show>
           }
         >
-          <For each={groups()}>{(group) => <GroupSection ctx={ctx} group={group} total={total()} view={view} />}</For>
+          {/* Keyed on the session: another session's items start closed, with no content carried over. */}
+          <Show when={session().key} keyed>
+            {(_key: string) => (
+              <For each={groupIDs()}>{(id) => <GroupSection ctx={ctx} id={id} total={total()} view={view} />}</For>
+            )}
+          </Show>
         </Show>
       </Card>
     </div>

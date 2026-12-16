@@ -5,7 +5,7 @@ import type {
   SessionMessageToolStateCompleted,
 } from "@opencode/client"
 import { describe, expect, it } from "vitest"
-import { browseGroups, clip, diffParts, partKey, resolveMessagePart } from "../src/core/browser"
+import { browseGroups, clip, diffParts, partKey, partKeys, resolveMessagePart } from "../src/core/browser"
 
 const part = (fields: Partial<SessionContextUsageRawPart> & { tokens: number }): SessionContextUsageRawPart => ({
   index: 0,
@@ -32,7 +32,7 @@ describe("browseGroups", () => {
       ["files", "tools", 14],
       ["other", "tools", 2],
     ])
-    expect(groups[1]!.items.map((p) => p.tokens)).toEqual([9, 5])
+    expect(groups[1]!.items.map((item) => item.part.tokens)).toEqual([9, 5])
   })
 })
 
@@ -47,11 +47,32 @@ describe("partKey", () => {
     const other = { ...tool, ref: { ...tool.ref!, partID: "p2" } }
     const text = part({ tokens: 1, ref: { kind: "part", messageID: "m1", index: 0 } })
     const text2 = part({ tokens: 1, ref: { kind: "part", messageID: "m1", index: 1 } })
-    const keys = [tool, other, text, text2].map(partKey)
+    const keys = partKeys([tool, other, text, text2])
     expect(new Set(keys).size).toBe(4)
     const a = part({ tokens: 1, slot: "system", role: "system", title: "A" })
     expect(partKey(a)).not.toBe(partKey({ ...a, title: "B" }))
     expect(partKey(a)).not.toBe(partKey({ ...a, slot: "tools" }))
+  })
+
+  it("tells a tool call from its result, which share message and part ids", () => {
+    const call = { ...tool, role: "assistant" as const }
+    const result = { ...tool, role: "tool" as const }
+    expect(partKey(call)).not.toBe(partKey(result))
+  })
+
+  it("keeps same-titled slices without a reference distinct and stable across fetches", () => {
+    const slice = part({ tokens: 4, slot: "system", role: "system", title: "Same" })
+    const first = partKeys([slice, { ...slice }, part({ tokens: 1, slot: "system", role: "system", title: "Other" })])
+    expect(new Set(first).size).toBe(3)
+    // The prompt grew: sizes and positions changed, a slice was appended.
+    const second = partKeys([
+      { ...slice, tokens: 9, index: 5 },
+      { ...slice, tokens: 8, index: 6 },
+      part({ tokens: 1, slot: "system", role: "system", title: "Other", index: 7 }),
+      { ...slice, index: 8 },
+    ])
+    expect(second.slice(0, 3)).toEqual(first)
+    expect(new Set(second).size).toBe(4)
   })
 })
 
@@ -69,6 +90,7 @@ describe("diffParts", () => {
     expect(diff.get(partKey(a))).toEqual({ grew: 5 })
     expect(diff.get(partKey(b))).toBeUndefined()
     expect(diff.get(partKey(c))).toBe("new")
+    expect(diff.size).toBe(2)
     expect(diffParts([a], [a])!.size).toBe(0)
   })
 })

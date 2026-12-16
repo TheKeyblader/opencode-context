@@ -1,5 +1,5 @@
 import { Show, type JSX } from "solid-js"
-import type { SessionContextUsageRawInfo, SessionContextUsageRawPart } from "@opencode/client"
+import type { SessionContextUsageRawPart } from "@opencode/client"
 import { createLatest, type Context, type MountedSession } from "@opencode/plugin/gui"
 import { clip, resolveMessagePart } from "../../core/browser"
 import { ERROR_COLOR, SUBTLE } from "../charts/palette"
@@ -10,12 +10,11 @@ const MAX_CHARS = 20_000
 /** What an item needs from the panel. */
 export interface ContentSource {
   readonly session: () => MountedSession
-  /** The current raw result, or undefined before the first one. */
-  readonly info: () => SessionContextUsageRawInfo | undefined
   /**
-   * Text of system and tool slices by part index (with the title, to detect a prompt that moved), fetched on demand.
+   * Fetches the prompt text of one system or tools part (`includePrompt`), matched by index and title, and drops the
+   * rest of the response. Undefined when the prompt moved and no part matches.
    */
-  readonly loadPrompt: (info: SessionContextUsageRawInfo) => Promise<Map<number, { title: string; text: string }>>
+  readonly fetchText: (part: SessionContextUsageRawPart, signal: AbortSignal) => Promise<string | undefined>
 }
 
 function Block(props: { readonly ctx: Context; readonly label?: string; readonly text: string }): JSX.Element {
@@ -51,11 +50,13 @@ function Block(props: { readonly ctx: Context; readonly label?: string; readonly
 }
 
 /**
- * Content of one expanded item, read-only. Message parts come from the GUI's store; system and tool slices are
- * fetched once per refresh. Nothing is kept after the item is collapsed (this component unmounts).
+ * Content of one expanded item, read-only. Message parts come from the GUI's store; the text of a system or tools
+ * slice is fetched when the item opens, and only that part's text is kept. Both live in this component, so collapsing
+ * the item drops them. `itemKey` keys the fetch: a refresh of the index does not refetch an item that stays open.
  */
 export function ItemContent(props: {
   readonly ctx: Context
+  readonly itemKey: string
   readonly part: SessionContextUsageRawPart
   readonly source: ContentSource
 }): JSX.Element {
@@ -67,11 +68,9 @@ export function ItemContent(props: {
     return resolveMessagePart(session.server.data.session.message.get(session.id, ref.messageID), ref)
   }
   const prompt = createLatest(
-    () => props.part.slot !== "messages" && props.source.info(),
-    async (info) => {
-      const hit = (await props.source.loadPrompt(info)).get(props.part.index)
-      return hit?.title === props.part.title ? hit.text : undefined
-    },
+    () => props.part.slot !== "messages" && props.itemKey,
+    // The fetch runs untracked: it reads the part as it is when the item opens.
+    (_key, signal) => props.source.fetchText(props.part, signal),
   )
   const unavailable = <div style={{ "font-size": "11px", opacity: 0.7 }}>{t("browser.unavailable")}</div>
 

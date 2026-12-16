@@ -6,6 +6,13 @@ import type {
 } from "@opencode/client"
 import { CATEGORY_IDS, categoryInfo, categoryOf, type CategoryGroup, type CategoryID } from "./categories"
 
+/** A part with its stable key. */
+export interface BrowseItem {
+  /** {@link partKeys} identity, stable across refreshes. */
+  key: string
+  part: SessionContextUsageRawPart
+}
+
 /** The parts of one category, for the Context Browser. */
 export interface BrowseGroup {
   id: CategoryID
@@ -14,35 +21,52 @@ export interface BrowseGroup {
   group: CategoryGroup
   tokens: number
   /** Parts of the category, largest first. */
-  items: SessionContextUsageRawPart[]
+  items: BrowseItem[]
 }
 
 /** Groups raw prompt parts by category, in the display order of `categories.ts`; empty categories are left out. */
 export function browseGroups(parts: ReadonlyArray<SessionContextUsageRawPart>): BrowseGroup[] {
-  const byId = new Map<CategoryID, SessionContextUsageRawPart[]>()
-  for (const part of parts) {
+  const keys = partKeys(parts)
+  const byId = new Map<CategoryID, BrowseItem[]>()
+  parts.forEach((part, i) => {
     const id = categoryOf(part.category)
-    byId.set(id, [...(byId.get(id) ?? []), part])
-  }
+    const items = byId.get(id) ?? []
+    items.push({ key: keys[i]!, part })
+    byId.set(id, items)
+  })
   return CATEGORY_IDS.flatMap((id) => {
     const items = byId.get(id)
     if (!items) return []
-    items.sort((a, b) => b.tokens - a.tokens)
-    return [{ id, ...categoryInfo(id), tokens: items.reduce((sum, p) => sum + p.tokens, 0), items }]
+    items.sort((a, b) => b.part.tokens - a.part.tokens)
+    return [{ id, ...categoryInfo(id), tokens: items.reduce((sum, item) => sum + item.part.tokens, 0), items }]
   })
 }
 
 /**
  * Identity of a part across refreshes. `index` and `offsetTokens` shift as the prompt grows, so the key is built from
- * what the part is: its slot and reference. Parts without a reference (system and tools slices) fall back to their
- * title.
+ * what the part is: its slot, role and reference. The role is always part of it because a tool call (`assistant`) and
+ * its result (`tool`) share the same message and part ids. Parts without a reference (system and tools slices) use
+ * their title and `occurrence`, the number of earlier parts of the same role and title, so same-titled slices stay
+ * distinct. Use {@link partKeys} to compute occurrences for a whole fetch.
  */
-export function partKey(part: SessionContextUsageRawPart): string {
+export function partKey(part: SessionContextUsageRawPart, occurrence = 0): string {
   const ref = part.ref
   const id = ref
     ? [ref.kind, ref.messageID, ref.partID, ref.index, ref.source, ref.name, ref.toolName]
-    : ["title", part.role, part.title]
-  return [part.slot, ...id.map((field) => field ?? "")].join("|")
+    : ["title", part.title, occurrence]
+  return [part.slot, part.role, ...id.map((field) => field ?? "")].join("|")
+}
+
+/** Keys of all parts of one fetch, in order, with occurrence numbers for parts without a reference. */
+export function partKeys(parts: ReadonlyArray<SessionContextUsageRawPart>): string[] {
+  const seen = new Map<string, number>()
+  return parts.map((part) => {
+    if (part.ref) return partKey(part)
+    const base = partKey(part)
+    const occurrence = seen.get(base) ?? 0
+    seen.set(base, occurrence + 1)
+    return partKey(part, occurrence)
+  })
 }
 
 /** How a part changed since the previous fetch. */
@@ -57,14 +81,14 @@ export function diffParts(
   next: ReadonlyArray<SessionContextUsageRawPart>,
 ): Map<string, PartChange> | undefined {
   if (!previous) return undefined
-  const before = new Map(previous.map((part) => [partKey(part), part.tokens]))
+  const before = new Map(partKeys(previous).map((key, i) => [key, previous[i]!.tokens]))
+  const keys = partKeys(next)
   const changes = new Map<string, PartChange>()
-  for (const part of next) {
-    const key = partKey(part)
-    const old = before.get(key)
-    if (old === undefined) changes.set(key, "new")
-    else if (part.tokens > old) changes.set(key, { grew: part.tokens - old })
-  }
+  next.forEach((part, i) => {
+    const old = before.get(keys[i]!)
+    if (old === undefined) changes.set(keys[i]!, "new")
+    else if (part.tokens > old) changes.set(keys[i]!, { grew: part.tokens - old })
+  })
   return changes
 }
 
@@ -95,6 +119,7 @@ export function resolveMessagePart(
   ref: SessionContextUsageItemRef,
 ): ResolvedPart | undefined {
   if (!message) return undefined
+  // A user (or synthetic, or system) message has a single text, so any reference to it resolves to that text.
   if (message.type === "user") return { kind: "user", text: message.text }
   if (message.type === "synthetic" || message.type === "system") return { kind: "text", text: message.text }
   if (message.type !== "assistant") return undefined
