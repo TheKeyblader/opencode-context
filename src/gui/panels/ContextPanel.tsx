@@ -45,8 +45,6 @@ export function ContextPanel(props: {
             loading={state.loading()}
             error={state.error()}
             onRefresh={state.refresh}
-            onBrowse={() => ctx.layout.toggle(`${ctx.id}:browser`, session())}
-            onInsights={() => ctx.layout.toggle(`${ctx.id}:insights`, session())}
           />
         )
       case "timeline":
@@ -97,7 +95,24 @@ export function ContextPanel(props: {
         gap: "12px",
       }}
     >
+      {/* Panel-level actions stay here, so hiding a card never hides the way to the other tabs or the settings. */}
       <div style={{ display: "flex", "justify-content": "flex-end", "margin-bottom": "-6px" }}>
+        <ctx.ui.Tooltip value={ctx.t("browser.open")}>
+          <ctx.ui.IconButton
+            icon="magnifying-glass"
+            label={ctx.t("browser.open")}
+            size="small"
+            onClick={() => ctx.layout.toggle(`${ctx.id}:browser`, session())}
+          />
+        </ctx.ui.Tooltip>
+        <ctx.ui.Tooltip value={ctx.t("insights.open")}>
+          <ctx.ui.IconButton
+            icon="window-analytics"
+            label={ctx.t("insights.open")}
+            size="small"
+            onClick={() => ctx.layout.toggle(`${ctx.id}:insights`, session())}
+          />
+        </ctx.ui.Tooltip>
         <ctx.ui.Tooltip value={ctx.t("settings.open")}>
           <ctx.ui.IconButton
             icon="settings-gear"
@@ -110,7 +125,12 @@ export function ContextPanel(props: {
       <Show when={state.syncError() !== undefined}>
         <div style={{ "font-size": "12px", color: ERROR_COLOR }}>{ctx.t("messages.error")}</div>
       </Show>
-      <For each={shown()}>{card}</For>
+      <For
+        each={shown()}
+        fallback={<div style={{ "font-size": "12px", opacity: 0.7 }}>{ctx.t("settings.allHidden")}</div>}
+      >
+        {card}
+      </For>
     </div>
   )
 }

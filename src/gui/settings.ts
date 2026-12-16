@@ -6,8 +6,18 @@ import { defaultSettings } from "../core/settings"
  * load, and `resolveSettings` (src/core/settings.ts) brings it to the current shape on every read.
  */
 export const SettingsSchema = Schema.Struct({
-  cards: Schema.Array(Schema.Struct({ id: Schema.String, shown: Schema.Boolean, open: Schema.String })),
-  timeline: Schema.optional(Schema.Struct({ mode: Schema.String, unit: Schema.String })),
+  cards: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        id: Schema.String,
+        shown: Schema.optional(Schema.Boolean),
+        open: Schema.optional(Schema.String),
+      }),
+    ),
+  ),
+  timeline: Schema.optional(
+    Schema.Struct({ mode: Schema.optional(Schema.String), unit: Schema.optional(Schema.String) }),
+  ),
   indicator: Schema.optional(Schema.Boolean),
 })
 
