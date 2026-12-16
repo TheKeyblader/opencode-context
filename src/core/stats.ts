@@ -1,4 +1,4 @@
-import type { SessionMessageInfo } from "@opencode/client"
+import type { SessionMessageInfo, TokenUsageInfo } from "@opencode/client"
 
 /** Token totals by kind. */
 export interface TokenTotals {
@@ -11,12 +11,16 @@ export interface TokenTotals {
 
 /** Aggregate figures of one session. */
 export interface SessionStats {
-  /** Assistant messages that report `tokens` (one per model request). */
+  /** Assistant messages that report `tokens` (agent-loop requests). Compaction requests are not steps. */
   steps: number
   /** User messages; synthetic and system messages are not turns. */
   turns: number
+  /** Usage of assistant messages and of completed compactions (both are requests the user pays for). */
   tokens: TokenTotals
-  /** Sum of assistant `cost` in USD. Excludes sub-agent sessions, unlike the GUI's `data.session.cost`. */
+  /**
+   * Sum of `cost` in USD over assistant messages and completed compactions. Excludes sub-agent sessions, unlike the
+   * GUI's `data.session.cost`.
+   */
   cost: number
   /** cacheRead / (input + cacheRead + cacheWrite); `undefined` when that denominator is 0. */
   cacheHitRatio: number | undefined
@@ -40,24 +44,33 @@ export function sessionStats(messages: ReadonlyArray<SessionMessageInfo>): Sessi
   let compactions = 0
   let modelChanges = 0
 
+  const addUsage = (usage: TokenUsageInfo) => {
+    tokens.input += usage.input
+    tokens.output += usage.output
+    tokens.reasoning += usage.reasoning
+    tokens.cacheRead += usage.cache.read
+    tokens.cacheWrite += usage.cache.write
+  }
+
   for (const message of messages) {
     switch (message.type) {
       case "user":
         turns++
         break
       case "assistant":
+        // The types make `cost` and `tokens` independent optionals, so a message may carry one without the other.
         cost += message.cost ?? 0
         if (message.tokens) {
           steps++
-          tokens.input += message.tokens.input
-          tokens.output += message.tokens.output
-          tokens.reasoning += message.tokens.reasoning
-          tokens.cacheRead += message.tokens.cache.read
-          tokens.cacheWrite += message.tokens.cache.write
+          addUsage(message.tokens)
         }
         break
       case "compaction":
-        if (message.status === "completed") compactions++
+        if (message.status === "completed") {
+          compactions++
+          cost += message.cost ?? 0
+          if (message.tokens) addUsage(message.tokens)
+        }
         break
       case "model-switched":
         modelChanges++

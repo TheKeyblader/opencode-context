@@ -45,7 +45,7 @@ const OTHER: CategoryInfo = { label: "bucket.other", group: "tools" }
 
 const ORDER = Object.keys(KNOWN) as SessionContextUsageBucketID[]
 
-/** Group of a known bucket id, or of `other`. */
+/** Label (i18n key) and group of a known bucket id, or of `other`. */
 export function categoryInfo(id: CategoryID): Readonly<CategoryInfo> {
   return id === "other" ? OTHER : KNOWN[id]
 }
