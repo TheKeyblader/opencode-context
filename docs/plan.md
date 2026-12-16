@@ -41,9 +41,8 @@ opencode-context/
 │   ├── index.ts        Server part: hooks, capture, aggregation
 │   ├── rpc.ts          RPC contract between the server part and the GUI
 │   ├── core/           Pure logic, testable with vitest
-│   │   ├── compose.ts    classification into 8 categories (system, tools, user, injected, skills, tool calls/results, reasoning, answers)
-│   │   ├── tokens.ts     estimation, calibrated on the tokens returned by the provider
-│   │   ├── pricing.ts    cost from Model.Info.cost
+│   │   ├── categories.ts OpenCode's context buckets as display segments, in 3 groups (setup, conversation, tools)
+│   │   ├── stats.ts      steps, turns, tokens by kind, cost, from the stored messages
 │   │   └── diff.ts       difference between a step and the previous one
 │   ├── gui.tsx         GUI entry point: Plugin.define({ ...definition, setup })
 │   └── gui/
@@ -77,10 +76,15 @@ opencode-context/
 
 ### Phase 1: MVP
 
-- [ ] Server capture, `compose.ts` and `tokens.ts`, with unit tests.
-- [ ] **Context** panel with three cards: Current Context (stacked bar relative to `limit.context`), Token Stats and
-      Context Stats (steps, turns, cost).
-- [ ] The `/context` command and its indicator in the session header.
+- [ ] `categories.ts` and `stats.ts`, with unit tests (#3). Phase 0 showed that OpenCode already measures the
+      composition (`experimental.session.contextUsage`, 15 buckets) and stores real tokens per step, so the plugin
+      displays these instead of classifying and estimating requests itself; the 8 categories planned for `compose.ts`
+      are replaced by OpenCode's buckets grouped for display. Server capture moves to phase 2, for history across
+      compactions.
+- [ ] **Context** panel with three cards: Current Context (stacked bar relative to `window.limit`), Token Stats and
+      Context Stats (steps, turns, cost) (#4).
+- [ ] The `/context` command (done in phase 0) and an indicator, only if it adds something to the app's own context
+      ring (#5).
 
 ### Phase 2: context evolution
 
