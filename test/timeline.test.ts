@@ -53,7 +53,7 @@ describe("timeline", () => {
       assistant("a3", usage(20, 0, 300)),
     ])
     expect(points.map((p) => [p.step, p.prompt, p.delta])).toEqual([
-      [1, 1000, 1000],
+      [1, 1000, 0],
       [2, 1060, 60],
       [3, 320, -740],
     ])
@@ -63,9 +63,23 @@ describe("timeline", () => {
   it("skips assistant messages without tokens and does not number them", () => {
     const { points } = timeline([assistant("a1", usage(1, 0, 0)), assistant("a2"), assistant("a3", usage(5, 0, 0))])
     expect(points.map((p) => [p.messageID, p.step, p.delta])).toEqual([
-      ["a1", 1, 1],
+      ["a1", 1, 0],
       ["a3", 2, 4],
     ])
+  })
+
+  it("skips a request with no prompt token and keeps markers pending for the next real one", () => {
+    const { points, markers } = timeline([
+      assistant("a1", usage(500, 0, 0)),
+      compaction("c1", 20),
+      assistant("a2", usage(0, 0, 0, 12)),
+      assistant("a3", usage(300, 0, 0)),
+    ])
+    expect(points.map((p) => [p.messageID, p.step, p.delta])).toEqual([
+      ["a1", 1, 0],
+      ["a3", 2, -200],
+    ])
+    expect(markers).toEqual([{ kind: "compaction", beforeStep: 2, time: 20 }])
   })
 
   it("numbers turns by user messages seen so far", () => {
@@ -80,7 +94,7 @@ describe("timeline", () => {
     expect(points.map((p) => p.turn)).toEqual([0, 1, 1, 2])
   })
 
-  it("attaches markers to the following step, leaves them dangling at the end, and ignores unfinished compactions", () => {
+  it("attaches markers to the next step, leaves trailing ones dangling, and skips unfinished compactions", () => {
     const { markers } = timeline([
       assistant("a1", usage(1, 0, 0)),
       compaction("c1", 20),
@@ -107,8 +121,35 @@ describe("timeline", () => {
     ])
     const turns = byTurn(points)
     expect(turns.map((p) => [p.messageID, p.turn, p.prompt, p.delta])).toEqual([
-      ["a2", 1, 150, 150],
+      ["a2", 1, 150, 0],
       ["a4", 2, 400, 250],
+    ])
+  })
+
+  it("shows a negative delta across a compaction between two kept points", () => {
+    const { points } = timeline([
+      user("u1"),
+      assistant("a1", usage(900, 0, 0)),
+      user("u2"),
+      compaction("c1"),
+      assistant("a2", usage(200, 0, 0)),
+    ])
+    expect(byTurn(points).map((p) => [p.messageID, p.delta])).toEqual([
+      ["a1", 0],
+      ["a2", -700],
+    ])
+  })
+
+  it("keeps steps before any user message as their own turn 0", () => {
+    const { points } = timeline([
+      assistant("a0", usage(10, 0, 0)),
+      assistant("a1", usage(30, 0, 0)),
+      user("u1"),
+      assistant("a2", usage(50, 0, 0)),
+    ])
+    expect(byTurn(points).map((p) => [p.messageID, p.turn, p.delta])).toEqual([
+      ["a1", 0, 0],
+      ["a2", 1, 20],
     ])
   })
 })

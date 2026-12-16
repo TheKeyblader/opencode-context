@@ -68,30 +68,44 @@ export function TimelineCard(props: {
   const [unit, setUnit] = createSignal<Unit>("step")
 
   const data = createMemo(() => timeline(props.messages))
-  const points = () => (unit() === "turn" ? byTurn(data().points) : data().points)
-  const slots = () => Math.max(MIN_SLOTS, points().length)
+  const points = createMemo(() => (unit() === "turn" ? byTurn(data().points) : data().points))
+  const slots = createMemo(() => Math.max(MIN_SLOTS, points().length))
   // Total: the window limit when known, else the largest prompt. Delta: the largest change either way.
-  const scale = () =>
-    mode() === "delta"
-      ? Math.max(1, ...points().map((p) => Math.abs(p.delta)))
-      : Math.max(1, props.limit ?? Math.max(...points().map((p) => p.prompt)))
-  const bar = (p: TimelinePoint) => {
-    if (mode() === "total") {
-      const h = Math.min(H, (p.prompt / scale()) * H)
-      return { y: H - h, h, color: TIMELINE_COLORS.bar }
-    }
-    const h = (Math.abs(p.delta) / scale()) * (H / 2)
-    return p.delta >= 0 ? { y: H / 2 - h, h, color: TIMELINE_COLORS.up } : { y: H / 2, h, color: TIMELINE_COLORS.down }
-  }
-  const hint = (p: TimelinePoint) => {
-    const label = unit() === "turn" ? `${t("timeline.turn")} ${p.turn}` : `${t("timeline.step")} ${p.step}`
-    const delta = `${p.delta > 0 ? "+" : ""}${formatTokens(p.delta)}`
-    return `${label} · ${formatTokens(p.prompt)} · ${delta} · ${clock(p.time)}`
-  }
+  const scale = createMemo(() => {
+    if (mode() === "delta") return points().reduce((max, p) => Math.max(max, Math.abs(p.delta)), 1)
+    return props.limit ?? points().reduce((max, p) => Math.max(max, p.prompt), 1)
+  })
+  const bars = createMemo(() =>
+    points().map((p) => {
+      let geometry: { y: number; h: number; color: string }
+      if (mode() === "total") {
+        const h = Math.min(H, (p.prompt / scale()) * H)
+        geometry = { y: H - h, h, color: TIMELINE_COLORS.bar }
+      } else {
+        const h = (Math.abs(p.delta) / scale()) * (H / 2)
+        geometry =
+          p.delta >= 0 ? { y: H / 2 - h, h, color: TIMELINE_COLORS.up } : { y: H / 2, h, color: TIMELINE_COLORS.down }
+      }
+      const label = unit() === "turn" ? `${t("timeline.turn")} ${p.turn}` : `${t("timeline.step")} ${p.step}`
+      const delta = `${p.delta > 0 ? "+" : ""}${formatTokens(p.delta)}`
+      return { ...geometry, hint: `${label} · ${formatTokens(p.prompt)} · ${delta} · ${clock(p.time)}` }
+    }),
+  )
   // A marker sits before the first drawn bar at or after its step; past the last bar when no step follows.
-  const markerX = (beforeStep: number | undefined) => {
-    const index = beforeStep === undefined ? -1 : points().findIndex((p) => p.step >= beforeStep)
-    return index < 0 ? points().length : index
+  const markers = createMemo(() =>
+    data().markers.map((marker) => {
+      const index = marker.beforeStep === undefined ? -1 : points().findIndex((p) => p.step >= marker.beforeStep!)
+      return {
+        x: index < 0 ? points().length : index,
+        color: TIMELINE_COLORS[marker.kind],
+        hint: `${t(`timeline.marker.${marker.kind}`)} · ${clock(marker.time)}`,
+      }
+    }),
+  )
+  const summary = () => {
+    const last = points()[points().length - 1]
+    const key = unit() === "turn" ? "timeline.summary.turns" : "timeline.summary.steps"
+    return props.ctx.plural(key, points().length, { last: formatTokens(last?.prompt ?? 0) })
   }
   const line = (y: number): JSX.Element => (
     <line
@@ -145,6 +159,7 @@ export function TimelineCard(props: {
           width="100%"
           height="120"
           role="img"
+          aria-label={summary()}
           style={{ display: "block", overflow: "visible" }}
         >
           <Show when={mode() === "delta"} fallback={line(H)}>
@@ -154,27 +169,27 @@ export function TimelineCard(props: {
           <Show when={mode() === "total" && props.trigger !== undefined && props.trigger <= scale()}>
             {line(H - (props.trigger! / scale()) * H)}
           </Show>
-          <For each={points()}>
-            {(point, i) => (
+          <For each={bars()}>
+            {(bar, i) => (
               <g>
-                <title>{hint(point)}</title>
+                <title>{bar.hint}</title>
                 <rect x={i()} y={0} width={1} height={H} fill="transparent" />
-                <rect x={i() + 0.1} width={0.8} y={bar(point).y} height={bar(point).h} fill={bar(point).color} />
+                <rect x={i() + 0.1} width={0.8} y={bar.y} height={bar.h} fill={bar.color} />
               </g>
             )}
           </For>
-          <For each={data().markers}>
+          <For each={markers()}>
             {(marker) => (
               <line
-                x1={markerX(marker.beforeStep)}
-                x2={markerX(marker.beforeStep)}
+                x1={marker.x}
+                x2={marker.x}
                 y1={0}
                 y2={H}
-                stroke={TIMELINE_COLORS[marker.kind === "compaction" ? "compaction" : "model"]}
+                stroke={marker.color}
                 stroke-width="2"
                 vector-effect="non-scaling-stroke"
               >
-                <title>{`${t(`timeline.marker.${marker.kind}`)} · ${clock(marker.time)}`}</title>
+                <title>{marker.hint}</title>
               </line>
             )}
           </For>

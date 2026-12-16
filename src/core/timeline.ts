@@ -12,7 +12,10 @@ export interface TimelinePoint {
   /** Prompt size of the request: input + cache read + cache write. */
   prompt: number
   output: number
-  /** `prompt` minus the previous point's prompt (negative after a compaction); for the first point, its `prompt`. */
+  /**
+   * `prompt` minus the previous point's prompt (negative after a compaction); 0 for the first point, which has no
+   * previous request.
+   */
   delta: number
 }
 
@@ -34,7 +37,8 @@ export interface Timeline {
 /**
  * Builds the timeline of a session from its stored messages.
  *
- * A point is an assistant message that reports `tokens`; the others are skipped and do not take a step number.
+ * A point is an assistant message that reports `tokens` with a prompt above 0; the others are skipped and do not take a
+ * step number.
  * Completed compactions and model switches become markers attached to the step that follows them; running and failed
  * compactions are ignored.
  */
@@ -43,7 +47,7 @@ export function timeline(messages: ReadonlyArray<SessionMessageInfo>): Timeline 
   const markers: TimelineMarker[] = []
   let pending: TimelineMarker[] = []
   let turn = 0
-  let previous = 0
+  let previous: number | undefined
 
   for (const message of messages) {
     if (message.type === "user") {
@@ -55,8 +59,10 @@ export function timeline(messages: ReadonlyArray<SessionMessageInfo>): Timeline 
       pending.push({ kind: "model", beforeStep: undefined, time: message.time.created })
       markers.push(pending[pending.length - 1]!)
     } else if (message.type === "assistant" && message.tokens) {
-      const step = points.length + 1
       const prompt = message.tokens.input + message.tokens.cache.read + message.tokens.cache.write
+      // No prompt token: no real request was sent. Skipping it keeps it from faking a drop to zero; markers wait.
+      if (prompt === 0) continue
+      const step = points.length + 1
       points.push({
         step,
         turn,
@@ -64,7 +70,7 @@ export function timeline(messages: ReadonlyArray<SessionMessageInfo>): Timeline 
         time: message.time.created,
         prompt,
         output: message.tokens.output,
-        delta: prompt - previous,
+        delta: previous === undefined ? 0 : prompt - previous,
       })
       previous = prompt
       for (const marker of pending) marker.beforeStep = step
@@ -74,12 +80,12 @@ export function timeline(messages: ReadonlyArray<SessionMessageInfo>): Timeline 
   return { points, markers }
 }
 
-/** The last point of each turn, with `delta` recomputed between the kept points. */
+/** The last point of each turn (turn 0 included), with `delta` recomputed between kept points; 0 for the first. */
 export function byTurn(points: ReadonlyArray<TimelinePoint>): TimelinePoint[] {
   const kept: TimelinePoint[] = []
   points.forEach((point, i) => {
     if (points[i + 1]?.turn === point.turn) return
-    kept.push({ ...point, delta: point.prompt - (kept[kept.length - 1]?.prompt ?? 0) })
+    kept.push({ ...point, delta: point.prompt - (kept[kept.length - 1]?.prompt ?? point.prompt) })
   })
   return kept
 }
