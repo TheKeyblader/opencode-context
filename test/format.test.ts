@@ -58,7 +58,10 @@ describe("formatPercentShort", () => {
     [0.1, "10%"],
     [0.213, "21%"],
     [1.234, "123%"],
+    [-0.213, "-21%"],
+    [-0.05, "-5%"],
     [Number.NaN, "–"],
+    [Number.POSITIVE_INFINITY, "–"],
   ])("%d → %s", (ratio, expected) => {
     expect(formatPercentShort(ratio)).toBe(expected)
   })

@@ -37,14 +37,18 @@ export function createSessionUsage(
   // `undefined` as a key source makes `createLatest` idle, so a disabled usage does not touch the server.
   const active = () => (enabled() ? session() : undefined)
 
-  // Messages may not be synced for this session yet; `list` stays empty until `sync` resolves.
-  const sync = createLatest(
-    () => active()?.key,
+  // `createLatest` follows the identity of its source's value. These memos keep one object per key, so each fetch
+  // receives the session it was started for instead of reading the current one.
+  const syncTarget = createMemo(
     () => {
-      const current = active()!
-      return current.server.data.session.message.sync(current.id)
+      const current = active()
+      return current && { key: current.key, id: current.id, data: current.server.data }
     },
+    undefined,
+    { equals: (a, b) => a?.key === b?.key },
   )
+  // Messages may not be synced for this session yet; `list` stays empty until `sync` resolves.
+  const sync = createLatest(syncTarget, (target) => target.data.session.message.sync(target.id))
 
   const stats = createMemo(() => {
     const current = active()
@@ -52,16 +56,21 @@ export function createSessionUsage(
   })
 
   const [refreshes, setRefreshes] = createSignal(0)
-  const latest = createLatest(
+  const usageTarget = createMemo(
     () => {
       const current = active()
-      return current && `${current.key}|${stats().steps}|${stats().compactions}|${refreshes()}`
+      return current && { id: current.id, tag: `${current.key}|${stats().steps}|${stats().compactions}|${refreshes()}` }
     },
-    async (_key, signal) => {
-      const id = active()!.id
-      return { id, info: await ctx.client.experimental.session.contextUsage({ sessionID: id }, { signal }) }
-    },
+    undefined,
+    { equals: (a, b) => a?.tag === b?.tag },
   )
+  // The panel and the header indicator each call this for the same session, so a session shown with its panel open
+  // is fetched twice. Accepted: both requests are small, and sharing state across components would need a cache with
+  // its own lifetime rules.
+  const latest = createLatest(usageTarget, async (target, signal) => ({
+    id: target.id,
+    info: await ctx.client.experimental.session.contextUsage({ sessionID: target.id }, { signal }),
+  }))
 
   return {
     stats,

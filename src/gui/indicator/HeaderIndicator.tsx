@@ -29,15 +29,15 @@ export function HeaderIndicator(props: {
       {(usage) => {
         const totals = () => groupTotals(segments(usage().buckets))
         const ratio = () => (usage().window.limit > 0 ? usage().window.measured / usage().window.limit : 0)
-        const hint = () =>
-          [
+        const hint = () => {
+          const trigger = usage().window.compactionTrigger
+          return [
             ...totals().map(
               (entry) => `${t(`group.${entry.group}`)} ${formatTokens(entry.tokens)} · ${formatPercent(entry.share)}`,
             ),
-            ...(usage().window.compactionTrigger === undefined
-              ? []
-              : [`${t("current.trigger")}: ${formatTokens(usage().window.compactionTrigger!)}`]),
+            ...(trigger === undefined ? [] : [`${t("current.trigger")}: ${formatTokens(trigger)}`]),
           ].join("\n")
+        }
         return (
           <button
             type="button"
