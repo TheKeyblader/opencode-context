@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-16
+
 First release, for OpenCode 2.5.1.
 
 ### Added
@@ -20,4 +22,5 @@ First release, for OpenCode 2.5.1.
 - **Settings page**: cards shown, order and start state, timeline defaults, header indicator.
 - English and French.
 
-[Unreleased]: https://github.com/TheKeyblader/opencode-context/commits/main
+[Unreleased]: https://github.com/TheKeyblader/opencode-context/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/TheKeyblader/opencode-context/releases/tag/v0.1.0

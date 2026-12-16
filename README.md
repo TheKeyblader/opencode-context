@@ -3,7 +3,7 @@
 An OpenCode V2 plugin for OpenCode Desktop that shows what fills a session's context window, how it got there, and
 what the session and its sub-agents did and cost.
 
-Status: **in development**, not published yet. See [`docs/plan.md`](docs/plan.md) for the roadmap.
+Status: early releases (0.x), see [CHANGELOG.md](CHANGELOG.md). The roadmap is in [`docs/plan.md`](docs/plan.md).
 
 ## What it shows
 
@@ -50,7 +50,8 @@ the only one OpenCode Desktop reads GUI plugins from:
 }
 ```
 
-Until it is published, point the entry at a local checkout instead (`"C:/path/to/this/repository"`).
+Or run `opencode plugin add @enx2/opencode-context-insights`. To work on the plugin, point the entry at a local checkout
+instead (`"C:/path/to/this/repository"`).
 
 The GUI API of OpenCode is experimental: the plugin pins `@opencode/plugin` to the OpenCode version it was tested
 with (currently 2.5.1).
