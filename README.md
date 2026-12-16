@@ -3,7 +3,7 @@
 An OpenCode V2 plugin that shows what fills a session's context window in OpenCode Desktop: the composition of each
 model request, token and cost figures, how the context evolves, and the tree of sub-agents.
 
-Status: **phase 0, feasibility prototype.** Not published. See [`docs/plan.md`](docs/plan.md) for the roadmap.
+Status: **in development** (phases 0 to 2 of [`docs/plan.md`](docs/plan.md) done). Not published.
 
 Inspired by [dsh-context](https://github.com/bowenliang123/dsh-context) (Apache-2.0), a plugin for DeepSeek Harness.
 This project reuses its ideas and feature layout, not its code.
@@ -28,3 +28,7 @@ OpenCode Desktop reads GUI plugins from:
 ```
 
 See [CONTRIBUTING.md](CONTRIBUTING.md) and [AGENTS.md](AGENTS.md).
+
+## License
+
+[MIT](LICENSE). dsh-context, which inspired the feature layout, is Apache-2.0; no code was taken from it.
