@@ -67,8 +67,9 @@ The plugin sees every prompt, file and tool output of every session on the machi
   output. The Fleet and Insights views show session titles (the task descriptions, the most expensive sessions), agent,
   model and tool ids, statuses and numbers, never prompts or messages; session ids appear only on hover and to open
   the session.
-- Diagnostic probes record **shapes** (keys, types, string lengths), never values, are off by default, and write under
-  `.probe/` (git-ignored) or the plugin's own storage. Never commit probe output.
+- To inspect what a hook or an API returns, record its **shape** (keys, types, string lengths), never its values, in a
+  local file outside the repository. The phase 0 probe that did this was removed once its findings were written down
+  (`docs/phase-0-findings.md`).
 - No network calls other than to the local OpenCode server.
 
 ## Code rules
@@ -108,7 +109,7 @@ Changes reach `main` only through pull requests, which the maintainer squash-mer
 - Once review has started: no force-push, no rebase, no amend. One commit per addressed comment, named after what it
   addresses. Catch up with `main` by merging it in.
 - The maintainer merges. Agents never merge a pull request or push to `main`.
-- Stage files by name. Never commit `.probe/`, `dist/`, local OpenCode config, or anything machine-specific.
+- Stage files by name. Never commit `dist/`, local OpenCode config, or anything machine-specific.
 
 ## Working with sub-agents
 

@@ -14,8 +14,8 @@ You review the changes on the current branch of the `opencode-context-insights` 
    (`git diff origin/main...HEAD`). Include uncommitted changes (`git status`, `git diff`) if any.
 3. For every OpenCode API the diff uses, check the signature in `node_modules/@opencode/plugin/dist/**/*.d.ts`. Flag any
    API that does not exist there, any V1-style plugin code, and any import that the GUI bundle may not use.
-4. Check the privacy rules: no message, prompt or tool content persisted or logged; probes record shapes only and are
-   off by default.
+4. Check the privacy rules in `AGENTS.md`: no message, prompt or tool content persisted or logged, and each view shows
+   only what its rule allows.
 5. Check the code rules: English, TSDoc on exported symbols, no tautological comments, no empty `catch`, no commented-out
    code, no unexplained new dependency, tests that pin real behaviour.
 6. Check scope: one concern, size around 400 changed lines excluding lockfiles.

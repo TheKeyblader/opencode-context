@@ -9,7 +9,7 @@ Use this when a branch is ready to be shown to the maintainer. Agents open pull 
 
 1. The current branch is not `main`, and it starts from an up-to-date `origin/main` (`git fetch origin` then
    `git log origin/main..HEAD`). If `main` moved, merge it in; do not rebase a branch that is already under review.
-2. `git status` is clean, apart from files that must not be committed (`.probe/`, `dist/`, local config). Stop and ask
+2. `git status` is clean, apart from files that must not be committed (`dist/`, local config). Stop and ask
    if anything else is uncommitted.
 3. `bun run check` passes, once the project has a `package.json`.
 4. One concern, about 400 changed lines at most excluding lockfiles (`git diff --stat origin/main...HEAD`). If it mixes
