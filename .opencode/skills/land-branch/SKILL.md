@@ -16,7 +16,7 @@ Use this when a branch is finished and reviewed. It replaces the pull request me
 
 1. Write the message: a subject in Conventional Commits form, imperative mood, no trailing period, at most 72
    characters (`feat: add context panel skeleton`). Types: `feat`, `fix`, `docs`, `refactor`, `test`, `chore`. The body
-   explains *why* (the diff shows *what*), wrapped at 72 columns, and names any new dependency with its reason. End
+   explains _why_ (the diff shows _what_), wrapped at 72 columns, and names any new dependency with its reason. End
    with a blank line and the trailer:
 
    ```text
@@ -33,6 +33,7 @@ Use this when a branch is finished and reviewed. It replaces the pull request me
    ```
 
    Write the message file in the session scratchpad, not in the repository.
+
 4. Verify with `git log -1 --stat` that the commit holds exactly the branch's changes.
 5. Delete the branch with `git branch -D <branch>` (the squash leaves it unmerged in git's eyes) only after the user
    confirms.

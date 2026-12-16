@@ -13,7 +13,7 @@ API call from memory. Use these sources, in this order:
    - RPC: `node_modules/@opencode/plugin/dist/rpc.d.ts`.
    - Server data used by the GUI (`session.server.data`): `node_modules/@opencode/client/dist/` (look for the Solid
      data store and `lastAssistantWithUsage`).
-   Search them with grep, e.g. `grep -rn "hook<" node_modules/@opencode/plugin/dist/promise`.
+     Search them with grep, e.g. `grep -rn "hook<" node_modules/@opencode/plugin/dist/promise`.
 2. **Official docs**, Markdown versions (append `.md` to the page URL):
    - <https://opencode.ai/docs/build/plugins.md> — package layout and loading
    - <https://opencode.ai/docs/build/plugins/server.md> — server context, storage, sessions, hooks (`context`,

@@ -24,15 +24,15 @@ docs/                Plan, phase findings, decisions
 
 Bun is the package manager. Run everything from the repository root.
 
-| Command | What it does |
-|---|---|
-| `bun install` | Install dependencies from `bun.lock` |
-| `bun run typecheck` | `tsc --noEmit` on the whole project |
-| `bun run test` | vitest, once |
-| `bun run build` | Build the GUI bundle `dist/gui-experimental.cjs` |
-| `bun run dev` | `vite build --watch`: OpenCode Desktop reloads the GUI on every rebuild |
-| `bun run format` / `format:check` | Prettier |
-| `bun run check` | typecheck + test + build + format:check: run it before every commit |
+| Command                           | What it does                                                            |
+| --------------------------------- | ----------------------------------------------------------------------- |
+| `bun install`                     | Install dependencies from `bun.lock`                                    |
+| `bun run typecheck`               | `tsc --noEmit` on the whole project                                     |
+| `bun run test`                    | vitest, once                                                            |
+| `bun run build`                   | Build the GUI bundle `dist/gui-experimental.cjs`                        |
+| `bun run dev`                     | `vite build --watch`: OpenCode Desktop reloads the GUI on every rebuild |
+| `bun run format` / `format:check` | Prettier                                                                |
+| `bun run check`                   | typecheck + test + build + format:check: run it before every commit     |
 
 `/check` (see `.opencode/commands/check.md`) runs `bun run check` and summarises failures.
 
@@ -69,7 +69,7 @@ The plugin sees every prompt, file and tool output of every session on the machi
 From CONTRIBUTING, made concrete:
 
 - **English everywhere in the repository**: code, comments, docs, commit messages.
-- **Exported symbols get a TSDoc comment** describing the contract. Private code gets comments only for the *why*
+- **Exported symbols get a TSDoc comment** describing the contract. Private code gets comments only for the _why_
   (constraint, invariant, workaround, link). No comments that restate the name.
 - **Fail loudly and early.** No empty `catch`. A hook that cannot do its job logs once and rethrows or leaves the request
   untouched on purpose, with a comment saying which.
@@ -89,7 +89,7 @@ The repository is local; we still work as if pull requests were squash-merged.
 - One concern per branch, about 400 changed lines at most (lockfiles and generated files excepted, and committed
   separately when they are large).
 - Land a branch with the `land-branch` skill: squash-merge into `main` with a Conventional Commits subject in imperative
-  mood (`feat: add context panel`), a body explaining *why*, and the AI trailer:
+  mood (`feat: add context panel`), a body explaining _why_, and the AI trailer:
 
   ```text
   AI-Assisted-By: Claude (Anthropic), via OpenCode

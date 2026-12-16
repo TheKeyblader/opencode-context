@@ -14,18 +14,18 @@ Reference docs:
 
 Feasible. Almost everything dsh-context does has an equivalent in OpenCode V2:
 
-| dsh-context | OpenCode V2 equivalent |
-|---|---|
-| **Context** tab (per-session dashboard) | `Panel` in the session side area (`wide: true`) |
-| **Fleet** tab (parent and child agents) | A second `Panel`, fed by child sessions and `session.background` |
-| **`/context`** command | `Command` with `slash: { name: "context" }`, which opens a dialog |
-| Occupancy ring, quick indicator | `Slot` `session.header` or `ComposerPill` |
-| **Preferences** card | `SettingsPage` and `Store.global` |
-| System prompt prefix or suffix | Server hook `session.hook("context")` → `event.system.push(...)` |
-| Actual composition of each request | `context` hook: it receives `system`, `messages` and `tools` just before the call to the model. The system prompt also lists its sources in `metadata.experimental.instructions` |
-| Compactions, pruning, model changes | `compaction` and `experimental.model.resolve` hooks, plus `ctx.event.subscribe` |
-| File Activity, executed commands | `ctx.tool.hook("execute.before" / "execute.after")` |
-| Real tokens and cost | `session.server.data` on the GUI side (tokens per type, `cost`), and `model.cost` for prices |
+| dsh-context                             | OpenCode V2 equivalent                                                                                                                                                           |
+| --------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Context** tab (per-session dashboard) | `Panel` in the session side area (`wide: true`)                                                                                                                                  |
+| **Fleet** tab (parent and child agents) | A second `Panel`, fed by child sessions and `session.background`                                                                                                                 |
+| **`/context`** command                  | `Command` with `slash: { name: "context" }`, which opens a dialog                                                                                                                |
+| Occupancy ring, quick indicator         | `Slot` `session.header` or `ComposerPill`                                                                                                                                        |
+| **Preferences** card                    | `SettingsPage` and `Store.global`                                                                                                                                                |
+| System prompt prefix or suffix          | Server hook `session.hook("context")` → `event.system.push(...)`                                                                                                                 |
+| Actual composition of each request      | `context` hook: it receives `system`, `messages` and `tools` just before the call to the model. The system prompt also lists its sources in `metadata.experimental.instructions` |
+| Compactions, pruning, model changes     | `compaction` and `experimental.model.resolve` hooks, plus `ctx.event.subscribe`                                                                                                  |
+| File Activity, executed commands        | `ctx.tool.hook("execute.before" / "execute.after")`                                                                                                                              |
+| Real tokens and cost                    | `session.server.data` on the GUI side (tokens per type, `cost`), and `model.cost` for prices                                                                                     |
 
 **One limitation:** the GUI API does not offer a full-screen central page like dsh-context's "Context Insights". It will
 have to be shown in a wide side panel or in a dialog. An embedded `WebContentsView` is also possible, but heavier.
