@@ -38,7 +38,18 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
   const current = () => (usage.latest?.id === sessionID() ? usage.latest.info : undefined)
 
   return (
-    <div style={{ padding: "4px 12px", display: "flex", "flex-direction": "column" }}>
+    // The host gives the tab a fixed height and does not scroll it: the panel scrolls itself.
+    <div
+      style={{
+        height: "100%",
+        "overflow-y": "auto",
+        "box-sizing": "border-box",
+        padding: "12px",
+        display: "flex",
+        "flex-direction": "column",
+        gap: "12px",
+      }}
+    >
       <Show when={sync.error !== undefined}>
         <div style={{ "font-size": "12px", color: ERROR_COLOR }}>{ctx.t("messages.error")}</div>
       </Show>

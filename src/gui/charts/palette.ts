@@ -1,4 +1,4 @@
-import type { CategoryID } from "../../core/categories"
+import type { CategoryGroup, CategoryID } from "../../core/categories"
 
 /**
  * Fixed colours, one hue per group (setup: blue, conversation: green, tools: orange) and one shade per segment.
@@ -21,6 +21,26 @@ const COLORS: Record<CategoryID, string> = {
   agents: "#fb923c",
   media: "#fbbf24",
   other: "#9ca3af",
+}
+
+/** Base hue of each group, for group headings. */
+const GROUP_COLORS: Record<CategoryGroup, string> = { setup: "#2563eb", conversation: "#15803d", tools: "#ea580c" }
+
+/** Colours of the token kinds in the Token Stats composition bar. */
+export const TOKEN_COLORS = {
+  input: "#2563eb",
+  cacheRead: "#16a34a",
+  cacheWrite: "#eab308",
+  output: "#ea580c",
+  reasoning: "#a855f7",
+} as const
+
+/** Fill of empty tracks and borders of frames: the text colour at low opacity follows any theme. */
+export const SUBTLE = "color-mix(in srgb, currentColor 10%, transparent)"
+
+/** Colour of a group. */
+export function groupColor(group: CategoryGroup): string {
+  return GROUP_COLORS[group]
 }
 
 /** Colour of error lines; readable on light and dark themes. */

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { segments } from "../src/core/categories"
+import { groupTotals, segments } from "../src/core/categories"
 
 const bucket = (id: string, tokens = 10, count = 1) => ({ id, tokens, count })
 
@@ -48,5 +48,27 @@ describe("segments", () => {
 
   it("returns nothing for no buckets", () => {
     expect(segments([])).toEqual([])
+  })
+})
+
+describe("groupTotals", () => {
+  it("sums per group in display order, omits empty groups and shares add up to 1", () => {
+    const totals = groupTotals(segments([bucket("files", 300), bucket("baseline", 100), bucket("chat", 100)]))
+    expect(totals.map((t) => [t.group, t.tokens])).toEqual([
+      ["setup", 100],
+      ["conversation", 100],
+      ["tools", 300],
+    ])
+    expect(totals.map((t) => t.share)).toEqual([0.2, 0.2, 0.6])
+    expect(totals.reduce((sum, t) => sum + t.share, 0)).toBeCloseTo(1, 12)
+  })
+
+  it("puts unknown buckets in the tools group and leaves out groups without tokens", () => {
+    const totals = groupTotals(segments([bucket("brand_new", 50), bucket("chat", 0)]))
+    expect(totals).toEqual([{ group: "tools", tokens: 50, share: 1 }])
+  })
+
+  it("is empty when there are no segments", () => {
+    expect(groupTotals([])).toEqual([])
   })
 })

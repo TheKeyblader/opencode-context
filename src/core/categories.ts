@@ -45,6 +45,31 @@ const OTHER: CategoryInfo = { label: "bucket.other", group: "tools" }
 
 const ORDER = Object.keys(KNOWN) as SessionContextUsageBucketID[]
 
+/** Display order of the groups. */
+export const GROUPS: ReadonlyArray<CategoryGroup> = ["setup", "conversation", "tools"]
+
+/** Total of one group. */
+export interface GroupTotal {
+  group: CategoryGroup
+  tokens: number
+  /** Fraction (0 to 1) of the total of all segments. */
+  share: number
+}
+
+/**
+ * Sums segments per group, in display order; groups without tokens are left out. Shares are fractions of the total of
+ * all segments, so they add up to 1 (an empty input gives an empty result).
+ */
+export function groupTotals(items: ReadonlyArray<Segment>): GroupTotal[] {
+  const total = items.reduce((sum, item) => sum + item.tokens, 0)
+  const result: GroupTotal[] = []
+  for (const group of GROUPS) {
+    const tokens = items.filter((item) => item.group === group).reduce((sum, item) => sum + item.tokens, 0)
+    if (tokens > 0) result.push({ group, tokens, share: tokens / total })
+  }
+  return result
+}
+
 /** Label (i18n key) and group of a known bucket id, or of `other`. */
 export function categoryInfo(id: CategoryID): Readonly<CategoryInfo> {
   return id === "other" ? OTHER : KNOWN[id]
