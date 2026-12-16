@@ -67,12 +67,12 @@ opencode-context/
 
 ### Phase 0: feasibility prototype (½ to 1 day)
 
-- [ ] Create the skeleton and load it locally from the **global** `opencode.json` (it is the only one Desktop reads for
+- [x] Create the skeleton and load it locally from the **global** `opencode.json` (it is the only one Desktop reads for
       the GUI). Run `vite build --watch`.
-- [ ] Check that the GUI part loads on Windows and that an empty panel is displayed.
-- [ ] Record, in a local debug file, the exact shape of what the `context` hook receives: system parts,
+- [x] Check that the GUI part loads on Windows and that an empty panel is displayed.
+- [x] Record, in a local debug file, the exact shape of what the `context` hook receives: system parts,
       messages, tools, and how skills and instructions appear in them.
-- [ ] Check what `data.session.message.list` contains (real tokens per step) and how to find the parent of a
+- [x] Check what `data.session.message.list` contains (real tokens per step) and how to find the parent of a
       child session.
 
 ### Phase 1: MVP

@@ -71,12 +71,42 @@ The client exposes two experimental endpoints that cover much of what the plan m
 
 Both are experimental and only cover the session's active epoch (since the last compaction).
 
+- `topItems` must be at least 1 when given; `0` is rejected with HTTP 400. The installed type (`number | undefined`)
+  does not say so. Omit it for the default.
+- `prompt` holds `system` slices and `tools` entries, each `{ label, source, chars, tokens }`.
+- Buckets with tokens counted on both sides also carry `inTok` and `outTok`.
+- Both endpoints work from the GUI through `ctx.client` without extra routing.
+
+## The GUI side
+
+The `Context` panel opens with `/context` in OpenCode Desktop on Windows, renders, and reaches the server part through
+`ctx.client.rpc`. Its "Record probe" button sends the shapes of what the GUI can read.
+
+- `data.session.get(id)` returns the same `Session.Info` as the server part.
+- `data.session.message.list(id)` is filled after `data.session.message.sync(id)`. Its messages are OpenCode's stored
+  messages, **not** the provider-neutral shape of the `context` hook. They are discriminated by `type`:
+  - `user`: `id`, `text`, `files`, `agents`, `metadata` (`displayText`, `comments`, `attachments`, `agent`, `model`),
+    `time.created`.
+  - `assistant`: `agent`, `model`, `content`, `time` (`created`, `firstToken`, `streamed`, `completed`), `finish`,
+    `rawFinish`, `cost`, and **`tokens`** (`input`, `output`, `reasoning`, `cache.read`, `cache.write`) for that step.
+    Some also carry `native`. `content` parts are `reasoning` / `text` (`text`, `time`, `native`) or `tool` (`id`,
+    `name`, `time` with `created`, `ran`, `completed`, `state`, `executed`). A tool `state` has `status`, `input`, a
+    `metadata` object (for `shell`: `status`, `truncated`, `exit`) and `content` (the output parts).
+  - `idle`: `outcome` and `time.created`, a marker at the end of a run.
+- So real tokens per step and tool activity (file reads, commands with exit codes and timings) can be read on the GUI
+  side, without a server-side capture. This covers phase 3 (File Activity, Commands) from stored data.
+- `props.session.background` was empty: no sub-agent was running at the time.
+
+## Probe safety
+
+`recordProbe` refuses any value that `describeShape` could not have produced: a raw `{ prompt: "…" }` returns the
+`invalid_shape` RPC error (HTTP 400 over the RPC route) and writes nothing. Over HTTP, a declared error comes back as
+`{ _tag: "RpcError", type, message, data }`.
+
 ## Not verified yet
 
-- **The GUI panel in OpenCode Desktop**: that the `Context` tab opens with `/context`, renders, and that
-  `data.session.message.list` fills after `message.sync`. The panel's "Record probe" button writes
-  `gui-session-data-*.json`, which will answer what the GUI's server data contains.
 - The `compaction` hook: no compaction happened during the probe.
+- The Fleet data while sub-agents run (`props.session.background` with live tasks).
 
 ## Consequences for phase 1
 
@@ -85,5 +115,7 @@ Both are experimental and only cover the session's active epoch (since the last 
   and the `options`-borne system prompt.
 - `compose.ts` shrinks to mapping OpenCode buckets onto the plan's categories, and `tokens.ts` to calibration where
   `contextUsage` reports estimates.
+- Token Stats and Context Stats (steps, turns, cost) can come from the GUI's `message.list` alone; File Activity and
+  Commands too. The server part is then needed mostly for history across compactions and for events.
 - Every server-side aggregate must be keyed by location as well as session, or read through the RPC with the right
   `x-opencode-directory`.
