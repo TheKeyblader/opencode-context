@@ -1,5 +1,6 @@
-import { Command, Panel, Plugin, type PanelTab } from "@opencode/plugin/gui"
+import { Command, Panel, Plugin, Slot, type PanelTab } from "@opencode/plugin/gui"
 import { definition } from "./gui/definition"
+import { HeaderIndicator } from "./gui/indicator/HeaderIndicator"
 import { ContextPanel } from "./gui/panels/ContextPanel"
 
 /** GUI entry of the plugin: a side panel and the `/context` command that toggles it. */
@@ -21,6 +22,12 @@ export default Plugin.define({
       wide: true,
       list: (input) => (input.open.includes("context") ? [tab] : []),
       render: (props) => <ContextPanel ctx={ctx} panel={props} />,
+    })
+
+    ctx.add(Slot, {
+      at: "session.header",
+      order: 10,
+      render: (input) => <HeaderIndicator ctx={ctx} input={input} />,
     })
 
     ctx.add(Command, (): Command => ({

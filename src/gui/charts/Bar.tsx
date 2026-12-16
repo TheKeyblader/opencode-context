@@ -18,7 +18,10 @@ export function Bar(props: {
   readonly limit: number
   readonly marker?: number
   readonly markerTitle?: string
+  /** Height of the track in px. Defaults to 10; the box around it is 6px taller so a marker can overshoot. */
+  readonly size?: number
 }): JSX.Element {
+  const size = () => props.size ?? 10
   const layout = () =>
     barLayout(
       props.items.map((item) => item.tokens),
@@ -27,14 +30,14 @@ export function Bar(props: {
       100,
     )
   return (
-    <div style={{ position: "relative", height: "16px" }}>
+    <div style={{ position: "relative", height: `${size() + 6}px` }}>
       <div
         style={{
           position: "absolute",
           inset: "3px 0",
           display: "flex",
           overflow: "hidden",
-          "border-radius": "5px",
+          "border-radius": `${size() / 2}px`,
           background: SUBTLE,
         }}
       >

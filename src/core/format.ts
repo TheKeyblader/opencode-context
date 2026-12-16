@@ -30,6 +30,11 @@ export function formatPercent(ratio: number): string {
   return `${Math.round(ratio * 1000 + Math.sign(ratio) * 1e-9) / 10}%`
 }
 
+/** Like {@link formatPercent}, but a whole number from 10% up (`21.3%` → `21%`), for small spaces. */
+export function formatPercentShort(ratio: number): string {
+  return Math.abs(ratio) >= 0.1 && Number.isFinite(ratio) ? `${Math.round(ratio * 100)}%` : formatPercent(ratio)
+}
+
 /**
  * Amount in US dollars rounded half up to the cent (`1.005` → `$1.01`); a positive amount that rounds to zero shows as
  * `<$0.01`. Locale independent.

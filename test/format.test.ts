@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { formatPercent, formatTokens, formatUSD } from "../src/core/format"
+import { formatPercent, formatPercentShort, formatTokens, formatUSD } from "../src/core/format"
 
 describe("formatTokens", () => {
   it.each([
@@ -48,6 +48,19 @@ describe("formatPercent", () => {
     [Number.NaN, "–"],
   ])("%d → %s", (ratio, expected) => {
     expect(formatPercent(ratio)).toBe(expected)
+  })
+})
+
+describe("formatPercentShort", () => {
+  it.each([
+    [0.0613, "6.1%"],
+    [0.0999, "10%"],
+    [0.1, "10%"],
+    [0.213, "21%"],
+    [1.234, "123%"],
+    [Number.NaN, "–"],
+  ])("%d → %s", (ratio, expected) => {
+    expect(formatPercentShort(ratio)).toBe(expected)
   })
 })
 
