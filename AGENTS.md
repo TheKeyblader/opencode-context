@@ -82,25 +82,30 @@ From CONTRIBUTING, made concrete:
 
 ## Git workflow
 
-The repository is local; we still work as if pull requests were squash-merged.
+The repository is <https://github.com/TheKeyblader/opencode-context> (remote `origin`, SHA-256 object format).
+Changes reach `main` only through pull requests, which the maintainer squash-merges.
 
-- `main` only receives squash merges. Work on a branch named `<type>/<short-topic>` (`feat/context-panel`).
-- Inside a branch, commit freely.
-- One concern per branch, about 400 changed lines at most (lockfiles and generated files excepted, and committed
-  separately when they are large).
-- Land a branch with the `land-branch` skill: squash-merge into `main` with a Conventional Commits subject in imperative
-  mood (`feat: add context panel`), a body explaining _why_, and the AI trailer:
+- Never push to `main`. Work on a branch named `<type>/<short-topic>` (`feat/context-panel`), from an up-to-date
+  `main`.
+- Inside a branch, commit freely until review starts. Every commit carries the AI trailer:
 
   ```text
   AI-Assisted-By: Claude (Anthropic), via OpenCode
   ```
 
+- One concern per pull request, about 400 changed lines at most (lockfiles and generated files excepted, and committed
+  separately when they are large).
+- Open the pull request with the `open-pr` skill: draft by default, title in Conventional Commits form and imperative
+  mood (`feat: add context panel`), since it becomes the squashed commit's subject; body explaining _why_ and
+  disclosing the AI assistance.
+- Once review has started: no force-push, no rebase, no amend. One commit per addressed comment, named after what it
+  addresses. Catch up with `main` by merging it in.
+- The maintainer merges. Agents never merge a pull request or push to `main`.
 - Stage files by name. Never commit `.probe/`, `dist/`, local OpenCode config, or anything machine-specific.
-- Never rewrite `main`.
 
 ## Working with sub-agents
 
 The lead agent plans, delegates implementation to `sonnet`/`haiku` sub-agents with precise, self-contained briefs, and
 **verifies** every result: read the diff, run `bun run check`, and check API use against the installed types. A
 sub-agent's "done" is a claim, not a result. Use the `reviewer` agent (`.opencode/agents/reviewer.md`) for a read-only
-review against these rules before landing a branch.
+review against these rules before opening a pull request.
