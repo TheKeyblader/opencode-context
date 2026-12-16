@@ -116,7 +116,7 @@ opencode-context/
 - [x] Remove the phase 0 probe (#30).
 - [x] README describing the views, privacy, install and development.
 - [x] Compatibility verified on the installed package (`npm pack`), not only on the locally linked copy (#32).
-- [ ] npm publication from a release pipeline triggered by a version tag, only on explicit decision.
+- [x] npm publication from a release pipeline triggered by a version tag, staged for the maintainer's approval (0.1.0).
 
 ## Risks
 
