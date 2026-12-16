@@ -1,8 +1,8 @@
 name: release
 
-# Publishes the package to npm when a version tag is pushed. npm authenticates this workflow through trusted
-# publishing (OIDC): no npm token is stored in the repository. The trusted publisher on npmjs.com must name this file,
-# `release.yml`.
+# Stages the package on npm when a version tag is pushed; a maintainer approves it on npmjs.com with 2FA before it goes
+# live. npm authenticates this workflow through trusted publishing (OIDC): no npm token is stored in the repository.
+# The trusted publisher on npmjs.com must name this file, `release.yml`.
 on:
   push:
     tags: ["v*"]
@@ -26,7 +26,7 @@ jobs:
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version: 1.4.4
-      # Trusted publishing needs Node 22.14+ and npm 11.5.1+.
+      # Trusted publishing and staged publishing need Node 22.14+ and npm 11.15.0+.
       - uses: actions/setup-node@v7
         with:
           node-version: "24"
@@ -62,8 +62,9 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run check
 
-      # `prepack` rebuilds the GUI bundle; provenance is generated automatically with trusted publishing.
-      - run: npm publish
+      # Staged, not published: the version only goes live once a maintainer approves it, so a compromised repository or
+      # workflow cannot release on its own. `prepack` rebuilds the GUI bundle; provenance comes with trusted publishing.
+      - run: npm stage publish
 
       - name: Create the GitHub release
         env:
