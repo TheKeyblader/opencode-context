@@ -1,4 +1,6 @@
-import { Command, Panel, Plugin, Slot, type PanelTab } from "@opencode/plugin/gui"
+import { Command, Panel, Plugin, SettingsPage, Slot, type PanelTab } from "@opencode/plugin/gui"
+import { SETTINGS_PAGE } from "./gui/settings"
+import { SettingsView, settingsEntries } from "./gui/settings/SettingsView"
 import { definition } from "./gui/definition"
 import { HeaderIndicator } from "./gui/indicator/HeaderIndicator"
 import { BrowserPanel } from "./gui/panels/BrowserPanel"
@@ -23,7 +25,7 @@ export default Plugin.define({
       region: "side",
       wide: true,
       list: (input) => (input.open.includes("context") ? [tab] : []),
-      render: (props) => <ContextPanel ctx={ctx} panel={props} />,
+      render: (props) => <ContextPanel ctx={ctx} panel={props} prefs={ctx.stores.settings} />,
     })
 
     const browserTab: PanelTab = {
@@ -89,7 +91,19 @@ export default Plugin.define({
     ctx.add(Slot, {
       at: "session.header",
       order: 10,
-      render: (input) => <HeaderIndicator ctx={ctx} input={input} />,
+      render: (input) => <HeaderIndicator ctx={ctx} input={input} prefs={ctx.stores.settings} />,
+    })
+
+    ctx.add(SettingsPage, {
+      id: SETTINGS_PAGE,
+      icon: "sliders",
+      get title() {
+        return ctx.t("settings.title")
+      },
+      get entries() {
+        return settingsEntries(ctx)
+      },
+      render: () => <SettingsView ctx={ctx} prefs={ctx.stores.settings} />,
     })
 
     ctx.add(Command, (): Command => ({

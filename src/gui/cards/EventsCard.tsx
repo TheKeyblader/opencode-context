@@ -25,6 +25,8 @@ const ICONS: Record<ContextEvent["kind"], IconName> = {
 export function EventsCard(props: {
   readonly ctx: Context
   readonly messages: ReadonlyArray<SessionMessageInfo>
+  /** Whether the card starts open; the setting decides. */
+  readonly defaultOpen?: boolean
 }): JSX.Element {
   const t = (key: string, params?: Record<string, string | number>) => props.ctx.t(key, params)
   const [all, setAll] = createSignal(false)
@@ -73,7 +75,11 @@ export function EventsCard(props: {
         })
 
   return (
-    <Card title={t("card.eventsCount", { count: events().length })} collapsible defaultOpen={false}>
+    <Card
+      title={t("card.eventsCount", { count: events().length })}
+      collapsible
+      defaultOpen={props.defaultOpen ?? false}
+    >
       <Show
         when={events().length > 0}
         fallback={<div style={{ "font-size": "12px", opacity: 0.7 }}>{t("events.empty")}</div>}

@@ -1,9 +1,11 @@
 import { createSignal, Show, type JSX } from "solid-js"
-import type { Context, SlotMap } from "@opencode/plugin/gui"
+import type { Context, Persisted, SlotMap } from "@opencode/plugin/gui"
 import { groupTotals, segments } from "../../core/categories"
 import { formatPercent, formatPercentShort, formatTokens } from "../../core/format"
+import { resolveSettings } from "../../core/settings"
 import { Bar } from "../charts/Bar"
 import { groupColor, SUBTLE } from "../charts/palette"
+import type { StoredSettings } from "../settings"
 import { createSessionUsage } from "../usage"
 
 /**
@@ -14,15 +16,18 @@ import { createSessionUsage } from "../usage"
 export function HeaderIndicator(props: {
   readonly ctx: Context
   readonly input: SlotMap["session.header"]
+  readonly prefs: Persisted<StoredSettings, StoredSettings>
 }): JSX.Element {
   const t = (key: string) => props.ctx.t(key)
+  const on = () => resolveSettings(props.prefs.value).indicator
+  // Off means no fetch either: the usage hook stays idle while it is disabled.
   const state = createSessionUsage(
     props.ctx,
     () => props.input.session,
-    () => props.input.active,
+    () => props.input.active && on(),
   )
   const [hover, setHover] = createSignal(false)
-  const value = () => (state.error() === undefined ? state.usage() : undefined)
+  const value = () => (on() && state.error() === undefined ? state.usage() : undefined)
 
   return (
     <Show when={value()}>
