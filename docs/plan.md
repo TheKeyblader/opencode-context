@@ -94,12 +94,12 @@ opencode-context/
 
 ### Phase 3: activity
 
-- [ ] **File Activity**: reads, writes, searches, with +/− lines.
-- [ ] **Executed commands**: status, duration and program used.
+- [x] **File Activity**: reads, writes, searches, with +/− lines.
+- [x] **Executed commands**: status, duration and program used.
 
 ### Phase 4: Fleet
 
-- [ ] Tree of parent and child agents, with the context size and cost of each, and live status via
+- [x] Tree of parent and child agents, with the context size and cost of each, and live status via
       server events.
 
 ### Phase 5: Insights and settings
