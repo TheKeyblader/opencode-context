@@ -3,8 +3,9 @@ import type { SessionMessageInfo } from "@opencode/client"
 import type { Context } from "@opencode/plugin/gui"
 import { formatClock as clock, formatTokens } from "../../core/format"
 import { byTurn, timeline, type TimelinePoint } from "../../core/timeline"
-import { SUBTLE, TIMELINE_COLORS } from "../charts/palette"
+import { TIMELINE_COLORS } from "../charts/palette"
 import { Card } from "./Card"
+import { Segmented } from "./Segmented"
 
 type Mode = "total" | "delta"
 type Unit = "step" | "turn"
@@ -13,39 +14,6 @@ type Unit = "step" | "turn"
 const H = 100
 /** Fewest bar slots of the viewBox, so a short session does not get a few huge bars. */
 const MIN_SLOTS = 24
-
-function Segmented<T extends string>(props: {
-  readonly value: T
-  readonly options: ReadonlyArray<{ readonly value: T; readonly label: string }>
-  readonly onChange: (value: T) => void
-}): JSX.Element {
-  return (
-    <span style={{ display: "inline-flex", gap: "2px" }}>
-      <For each={props.options}>
-        {(option) => (
-          <button
-            type="button"
-            aria-pressed={props.value === option.value}
-            onClick={() => props.onChange(option.value)}
-            style={{
-              border: "none",
-              "border-radius": "5px",
-              padding: "1px 6px",
-              font: "inherit",
-              "font-size": "11px",
-              color: "inherit",
-              cursor: "pointer",
-              background: props.value === option.value ? SUBTLE : "transparent",
-              opacity: props.value === option.value ? 1 : 0.6,
-            }}
-          >
-            {option.label}
-          </button>
-        )}
-      </For>
-    </span>
-  )
-}
 
 /**
  * How the context grew: one bar per step (or per turn) of the session, from its stored messages, across compactions.

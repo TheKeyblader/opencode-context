@@ -3,6 +3,7 @@ import type { Context, PanelProps } from "@opencode/plugin/gui"
 import { ContextStatsCard, TokenStatsCard } from "../cards/StatsCards"
 import { CurrentContextCard } from "../cards/CurrentContextCard"
 import { EventsCard } from "../cards/EventsCard"
+import { FilesCard } from "../cards/FilesCard"
 import { TimelineCard } from "../cards/TimelineCard"
 import { ERROR_COLOR } from "../charts/palette"
 import { createSessionUsage } from "../usage"
@@ -47,6 +48,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
         trigger={state.usage()?.window.compactionTrigger}
       />
       <EventsCard ctx={ctx} messages={state.messages()} />
+      <FilesCard ctx={ctx} messages={state.messages()} directory={session().directory} />
       <TokenStatsCard ctx={ctx} stats={state.stats()} />
       <ContextStatsCard
         ctx={ctx}

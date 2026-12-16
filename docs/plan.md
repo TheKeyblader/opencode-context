@@ -88,9 +88,9 @@ opencode-context/
 
 ### Phase 2: context evolution
 
-- [ ] **Timeline** per step or per turn, in Total or Delta mode, with markers for compactions and model changes.
-- [ ] **Context Browser**: expandable categories, content loaded on demand, difference with the previous step.
-- [ ] **Context Events**: injections, compactions, pruning, model changes.
+- [x] **Timeline** per step or per turn, in Total or Delta mode, with markers for compactions and model changes.
+- [x] **Context Browser**: expandable categories, content loaded on demand, difference with the previous step.
+- [x] **Context Events**: injections, compactions, pruning, model changes.
 
 ### Phase 3: activity
 
