@@ -1,0 +1,8 @@
+node_modules/
+dist/
+coverage/
+*.log
+.DS_Store
+
+# Local probe output. It may describe private sessions, so it never leaves the machine.
+.probe/
