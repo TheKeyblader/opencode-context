@@ -2,7 +2,7 @@ import { mkdir, writeFile } from "node:fs/promises"
 import { join } from "node:path"
 import { fileURLToPath } from "node:url"
 import { Plugin } from "@opencode/plugin"
-import { describeShape } from "./core/shape"
+import { describeShape, isShape } from "./core/shape"
 import { summarizeRequest, type RequestLike } from "./core/summary"
 import { ContextInsights } from "./rpc"
 import pkg from "../package.json" with { type: "json" }
@@ -66,12 +66,13 @@ export default Plugin.define({
     registrations.push(
       await ctx.rpc.register(ContextInsights, {
         status: async () => ({ version: VERSION, probe, captured }),
-        recordProbe: async (input) => {
+        recordProbe: async (input, context) => {
           if (!probe) return { written: false }
           const { name, shape } = input as { name: string; shape: object }
-          // The server does not trust the caller to have stripped content: describe again so that nothing is written
-          // verbatim.
-          write(`gui-${safe(name)}-${Date.now()}.json`, describeShape(shape))
+          // The server does not trust the caller to have stripped content: anything that `describeShape` could not
+          // have produced is refused rather than written.
+          if (!isShape(shape)) return context.error("invalid_shape", "The probe value is not a content-free shape", {})
+          write(`gui-${safe(name)}-${Date.now()}.json`, shape)
           return { written: true }
         },
       }),

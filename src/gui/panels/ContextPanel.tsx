@@ -62,8 +62,9 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
     () => props.panel.session.key,
     async () => {
       try {
-        // Numbers only are rendered; `includeText` is never set.
-        return await ctx.client.experimental.session.contextUsage({ sessionID: sessionID(), topItems: 0 })
+        // Numbers only are rendered; `includeText` is never set. `topItems` must be >= 1 when given: the server
+        // rejects 0, which the type does not say.
+        return await ctx.client.experimental.session.contextUsage({ sessionID: sessionID() })
       } catch (error) {
         return message(error)
       }
@@ -97,7 +98,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
         info: info(),
         messages: messages(),
         background: props.panel.session.background,
-        contextUsage: await attempt(() => client.contextUsage({ sessionID: id, topItems: 0 })),
+        contextUsage: await attempt(() => client.contextUsage({ sessionID: id })),
         contextRaw: await attempt(() => client.contextRaw({ sessionID: id })),
       })
       const result = await ctx.client.rpc(ContextInsights).recordProbe({ name: "session-data", shape })

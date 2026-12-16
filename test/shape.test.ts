@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest"
-import { describeShape } from "../src/core/shape"
+import { describeShape, isShape } from "../src/core/shape"
 
 const SECRET = "SECRET-token-1234"
 
@@ -30,11 +30,6 @@ describe("describeShape", () => {
 
   it("does not keep key values, which can be file paths", () => {
     expect(JSON.stringify(describeShape({ key: "/home/me/secret/AGENTS.md" }))).not.toContain("secret")
-  })
-
-  it("leaks nothing when a shape is described again", () => {
-    const once = describeShape({ type: "text", text: SECRET, nested: [{ role: "user", text: SECRET }] })
-    expect(JSON.stringify(describeShape(once))).not.toContain(SECRET)
   })
 
   it("keeps short allow-listed values and drops long ones", () => {
@@ -87,5 +82,41 @@ describe("describeShape", () => {
     const shape = describeShape({ a: shared, b: shared }) as unknown as { props: Record<string, { t: string }> }
     expect(shape.props.a?.t).toBe("object")
     expect(shape.props.b?.t).toBe("object")
+  })
+
+  describe("isShape", () => {
+    it("accepts what describeShape produces", () => {
+      const loop: Record<string, unknown> = { type: "text", n: NaN, inf: -Infinity, big: 1n, f() {} }
+      loop.self = loop
+      const rich = {
+        loop,
+        role: "user",
+        list: Array.from({ length: 10 }, (_, i) => ({ kind: "a", i })),
+        deep: { a: { b: { c: { d: { e: { f: { g: { h: { i: 1 } } } } } } } } },
+        text: SECRET,
+        nothing: null,
+        undef: undefined,
+        ok: true,
+      }
+      expect(isShape(describeShape(rich))).toBe(true)
+    })
+
+    it("rejects raw values and free text", () => {
+      expect(isShape({ text: SECRET })).toBe(false)
+      expect(isShape({ t: "string", len: 3, v: "abc" })).toBe(false)
+      expect(isShape({ t: "object", props: { text: { t: "string", len: 3, v: "abc" } } })).toBe(false)
+    })
+
+    it("rejects a string value inside array items, even under an enum-like property", () => {
+      const node = { t: "array", len: 1, items: [{ i: 0, v: { t: "string", len: 4, v: "text" } }] }
+      expect(isShape(node)).toBe(false)
+    })
+
+    it("rejects unknown fields and kinds", () => {
+      expect(isShape({ t: "number", v: 1, extra: SECRET })).toBe(false)
+      expect(isShape({ t: "object", props: {}, extra: 1 })).toBe(false)
+      expect(isShape({ t: "mystery" })).toBe(false)
+      expect(isShape({ t: "number", v: "12" })).toBe(false)
+    })
   })
 })
