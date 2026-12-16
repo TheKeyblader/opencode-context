@@ -1,6 +1,7 @@
 import { Command, Panel, Plugin, Slot, type PanelTab } from "@opencode/plugin/gui"
 import { definition } from "./gui/definition"
 import { HeaderIndicator } from "./gui/indicator/HeaderIndicator"
+import { BrowserPanel } from "./gui/panels/BrowserPanel"
 import { ContextPanel } from "./gui/panels/ContextPanel"
 
 /** GUI entry of the plugin: a side panel and the `/context` command that toggles it. */
@@ -23,6 +24,36 @@ export default Plugin.define({
       list: (input) => (input.open.includes("context") ? [tab] : []),
       render: (props) => <ContextPanel ctx={ctx} panel={props} />,
     })
+
+    const browserTab: PanelTab = {
+      id: "browser",
+      get title() {
+        return ctx.t("browser.title")
+      },
+      closable: "compact",
+    }
+
+    ctx.add(Panel, {
+      id: "browser",
+      region: "side",
+      wide: true,
+      list: (input) => (input.open.includes("browser") ? [browserTab] : []),
+      render: (props) => <BrowserPanel ctx={ctx} panel={props} />,
+    })
+
+    ctx.add(Command, (): Command => ({
+      id: "browse",
+      get title() {
+        return ctx.t("browser.command")
+      },
+      get enabled() {
+        return ctx.sessions.current() !== undefined
+      },
+      run: () => {
+        const session = ctx.sessions.current()
+        if (session) ctx.layout.toggle(`${ctx.id}:browser`, session)
+      },
+    }))
 
     ctx.add(Slot, {
       at: "session.header",
