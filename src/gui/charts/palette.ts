@@ -1,0 +1,32 @@
+import type { CategoryID } from "../../core/categories"
+
+/**
+ * Fixed colours, one hue per group (setup: blue, conversation: green, tools: orange) and one shade per segment.
+ * Mid-lightness shades stay readable on light and dark themes; the host documents no theme variables to follow.
+ */
+const COLORS: Record<CategoryID, string> = {
+  baseline: "#1d4ed8",
+  agents_global: "#2563eb",
+  agents_local: "#3b82f6",
+  mcp: "#60a5fa",
+  cm_catalog: "#0ea5e9",
+  skills: "#38bdf8",
+  chat: "#15803d",
+  reasoning: "#22a355",
+  notices: "#4ade80",
+  compaction: "#86c9a0",
+  files: "#c2410c",
+  shell: "#ea580c",
+  codemode: "#f97316",
+  agents: "#fb923c",
+  media: "#fbbf24",
+  other: "#9ca3af",
+}
+
+/** Colour of error lines; readable on light and dark themes. */
+export const ERROR_COLOR = "#dc2626"
+
+/** Colour of a segment. */
+export function segmentColor(id: CategoryID): string {
+  return COLORS[id]
+}
