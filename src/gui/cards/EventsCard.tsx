@@ -73,7 +73,7 @@ export function EventsCard(props: {
         })
 
   return (
-    <Card title={t("card.events")}>
+    <Card title={t("card.eventsCount", { count: events().length })} collapsible defaultOpen={false}>
       <Show
         when={events().length > 0}
         fallback={<div style={{ "font-size": "12px", opacity: 0.7 }}>{t("events.empty")}</div>}

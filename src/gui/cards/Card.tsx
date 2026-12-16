@@ -1,12 +1,30 @@
-import type { JSX } from "solid-js"
+import { createSignal, Show, type JSX } from "solid-js"
 import { SUBTLE } from "../charts/palette"
 
-/** A framed, titled block of the panel; `actions` sits at the right of the title. */
+const TITLE: JSX.CSSProperties = {
+  margin: 0,
+  "font-size": "11px",
+  "font-weight": "600",
+  "letter-spacing": "0.04em",
+  "text-transform": "uppercase",
+  opacity: 0.7,
+}
+
+/**
+ * A framed, titled block of the panel; `actions` sits at the right of the title. A `collapsible` card folds to its
+ * title row, starting open or closed as `defaultOpen` says (open by default); its actions show only while it is open.
+ */
 export function Card(props: {
   readonly title: string
   readonly actions?: JSX.Element
+  readonly collapsible?: boolean
+  readonly defaultOpen?: boolean
   readonly children: JSX.Element
 }): JSX.Element {
+  // Read once: the default applies when the card mounts, then the user's choice holds.
+  const [open, setOpen] = createSignal(props.defaultOpen ?? true)
+  const shown = () => !props.collapsible || open()
+
   return (
     <section
       style={{
@@ -19,21 +37,32 @@ export function Card(props: {
       }}
     >
       <header style={{ display: "flex", "align-items": "center", "justify-content": "space-between" }}>
-        <h3
-          style={{
-            margin: 0,
-            "font-size": "11px",
-            "font-weight": "600",
-            "letter-spacing": "0.04em",
-            "text-transform": "uppercase",
-            opacity: 0.7,
-          }}
-        >
-          {props.title}
-        </h3>
-        {props.actions}
+        <Show when={props.collapsible} fallback={<h3 style={TITLE}>{props.title}</h3>}>
+          <h3 style={{ margin: 0 }}>
+            <button
+              type="button"
+              aria-expanded={open()}
+              onClick={() => setOpen(!open())}
+              style={{
+                ...TITLE,
+                display: "flex",
+                "align-items": "center",
+                gap: "6px",
+                padding: 0,
+                border: "none",
+                background: "none",
+                color: "inherit",
+                cursor: "pointer",
+              }}
+            >
+              <span aria-hidden="true">{open() ? "▾" : "▸"}</span>
+              {props.title}
+            </button>
+          </h3>
+        </Show>
+        <Show when={shown()}>{props.actions}</Show>
       </header>
-      {props.children}
+      <Show when={shown()}>{props.children}</Show>
     </section>
   )
 }
