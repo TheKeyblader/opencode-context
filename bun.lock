@@ -5,6 +5,7 @@
     "": {
       "name": "opencode-context-insights",
       "dependencies": {
+        "@opencode/client": "2.5.1",
         "@opencode/plugin": "2.5.1",
       },
       "devDependencies": {
