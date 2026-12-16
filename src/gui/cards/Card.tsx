@@ -38,9 +38,13 @@ export function Card(props: {
   )
 }
 
-/** Two-column grid of {@link Tile}s. */
+/** Grid of {@link Tile}s: as many columns of at least 120px as the width allows. */
 export function TileGrid(props: { readonly children: JSX.Element }): JSX.Element {
-  return <div style={{ display: "grid", "grid-template-columns": "1fr 1fr", gap: "8px" }}>{props.children}</div>
+  return (
+    <div style={{ display: "grid", "grid-template-columns": "repeat(auto-fill, minmax(120px, 1fr))", gap: "8px" }}>
+      {props.children}
+    </div>
+  )
 }
 
 /** A metric: a small muted label above a larger value. */

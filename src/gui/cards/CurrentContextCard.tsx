@@ -97,54 +97,67 @@ export function CurrentContextCard(props: {
             <div style={muted}>
               {t("current.breakdown")}: {formatTokens(total())} ({t("current.estimated")})
             </div>
-            <For each={GROUPS}>
-              {(group) => (
-                <Show when={groups().find((entry) => entry.group === group)}>
-                  {(entry) => (
-                    <div style={{ display: "flex", "flex-direction": "column", gap: "6px", "margin-top": "6px" }}>
-                      <div
-                        style={{
-                          display: "flex",
-                          "align-items": "center",
-                          gap: "6px",
-                          "font-size": "12px",
-                          "font-weight": "600",
-                        }}
-                      >
-                        <Swatch color={groupColor(group)} />
-                        <span style={{ flex: 1 }}>{t(`group.${group}`)}</span>
-                        <span style={figures}>
-                          {formatTokens(entry().tokens)} · {formatPercent(entry().share)}
-                        </span>
-                      </div>
-                      <For each={all().filter((segment) => segment.group === group)}>
-                        {(segment) => (
-                          <div style={{ display: "flex", "flex-direction": "column", gap: "3px" }}>
-                            <div style={{ display: "flex", "align-items": "center", gap: "6px", "font-size": "12px" }}>
-                              <Swatch color={segmentColor(segment.id)} />
-                              <span style={{ flex: 1 }}>{t(segment.label)}</span>
-                              <span style={figures}>
-                                {formatTokens(segment.tokens)} · {formatPercent(segment.tokens / total())}
-                              </span>
-                            </div>
-                            <div style={{ height: "3px", "border-radius": "2px", background: SUBTLE }}>
+            {/* One column per group when the panel is wide enough, stacked when it is narrow. */}
+            <div
+              style={{
+                display: "grid",
+                "grid-template-columns": "repeat(auto-fit, minmax(200px, 1fr))",
+                gap: "12px 20px",
+                "align-items": "start",
+                "margin-top": "6px",
+              }}
+            >
+              <For each={GROUPS}>
+                {(group) => (
+                  <Show when={groups().find((entry) => entry.group === group)}>
+                    {(entry) => (
+                      <div style={{ display: "flex", "flex-direction": "column", gap: "6px", "min-width": 0 }}>
+                        <div
+                          style={{
+                            display: "flex",
+                            "align-items": "center",
+                            gap: "6px",
+                            "font-size": "12px",
+                            "font-weight": "600",
+                          }}
+                        >
+                          <Swatch color={groupColor(group)} />
+                          <span style={{ flex: 1 }}>{t(`group.${group}`)}</span>
+                          <span style={figures}>
+                            {formatTokens(entry().tokens)} · {formatPercent(entry().share)}
+                          </span>
+                        </div>
+                        <For each={all().filter((segment) => segment.group === group)}>
+                          {(segment) => (
+                            <div style={{ display: "flex", "flex-direction": "column", gap: "3px" }}>
                               <div
-                                style={{
-                                  height: "100%",
-                                  width: `${(segment.tokens / total()) * 100}%`,
-                                  "border-radius": "2px",
-                                  background: segmentColor(segment.id),
-                                }}
-                              />
+                                style={{ display: "flex", "align-items": "center", gap: "6px", "font-size": "12px" }}
+                              >
+                                <Swatch color={segmentColor(segment.id)} />
+                                <span style={{ flex: 1 }}>{t(segment.label)}</span>
+                                <span style={figures}>
+                                  {formatTokens(segment.tokens)} · {formatPercent(segment.tokens / total())}
+                                </span>
+                              </div>
+                              <div style={{ height: "3px", "border-radius": "2px", background: SUBTLE }}>
+                                <div
+                                  style={{
+                                    height: "100%",
+                                    width: `${(segment.tokens / total()) * 100}%`,
+                                    "border-radius": "2px",
+                                    background: segmentColor(segment.id),
+                                  }}
+                                />
+                              </div>
                             </div>
-                          </div>
-                        )}
-                      </For>
-                    </div>
-                  )}
-                </Show>
-              )}
-            </For>
+                          )}
+                        </For>
+                      </div>
+                    )}
+                  </Show>
+                )}
+              </For>
+            </div>
           </>
         )}
       </Show>
