@@ -2,6 +2,7 @@ import { Show, type JSX } from "solid-js"
 import type { Context, PanelProps } from "@opencode/plugin/gui"
 import { ContextStatsCard, TokenStatsCard } from "../cards/StatsCards"
 import { CurrentContextCard } from "../cards/CurrentContextCard"
+import { CommandsCard } from "../cards/CommandsCard"
 import { EventsCard } from "../cards/EventsCard"
 import { FilesCard } from "../cards/FilesCard"
 import { TimelineCard } from "../cards/TimelineCard"
@@ -49,6 +50,7 @@ export function ContextPanel(props: { readonly ctx: Context; readonly panel: Pan
       />
       <EventsCard ctx={ctx} messages={state.messages()} />
       <FilesCard ctx={ctx} messages={state.messages()} directory={session().directory} />
+      <CommandsCard ctx={ctx} messages={state.messages()} />
       <TokenStatsCard ctx={ctx} stats={state.stats()} />
       <ContextStatsCard
         ctx={ctx}
