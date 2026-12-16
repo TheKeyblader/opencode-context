@@ -107,22 +107,24 @@ opencode-context/
 - [x] View of all sessions: KPIs, 7-day cost, heatmap, models and tools, most expensive sessions
       (`ctx.tabs.open`) (#25). Top skills left out: `stats` does not report them and reading every session's messages
       is too heavy.
-- [ ] `SettingsPage`: displayed panels, timeline default values, header indicator (#26). The system prompt prefix and
+- [x] `SettingsPage`: displayed panels, timeline default values, header indicator (#26). The system prompt prefix and
       suffix are left out for now: they change what is sent to the model, beyond observing.
 
 ### Phase 6: polish
 
-- [ ] i18n fr/en, tests, and compatibility verified on the installed version of the package, not only on the
-      locally linked copy.
-- [ ] npm publication, only on explicit decision.
+- [x] CI running `bun run check` on every pull request, required on `main` (#29).
+- [x] Remove the phase 0 probe (#30).
+- [x] README describing the views, privacy, install and development.
+- [ ] Compatibility verified on the installed package (`npm pack`), not only on the locally linked copy.
+- [ ] npm publication from a release pipeline triggered by a version tag, only on explicit decision.
 
 ## Risks
 
 - **Experimental GUI API**: it may break on an OpenCode update. Pin the version of `@opencode/plugin` and
   retest on each update.
-- **Sessions predating the plugin**: no capture exists for them. We can only rebuild an approximate
-  composition from the stored messages.
-- **Token precision**: the split per category is an estimate, calibrated on the real total returned by the
-  provider.
+- **Sessions predating the plugin**: no longer a risk. Every view reads the server's stored data, so older sessions
+  show like new ones.
+- **Token precision**: the split per bucket is OpenCode's own estimate (`contextUsage`); step sizes come from the
+  tokens the provider reported.
 - **License**: dsh-context is under Apache-2.0 and targets another host (DeepSeek Harness), so we take inspiration from
   the ideas and the organization of functions, not from the code. If a piece is reused, keep the license notice.
